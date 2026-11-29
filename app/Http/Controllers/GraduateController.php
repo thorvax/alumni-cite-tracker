@@ -9,7 +9,6 @@ use App\Services\UpdateReminderService;
 use App\Support\GraduateSections;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -59,7 +58,7 @@ class GraduateController extends Controller
         $this->giveSurveyLink($graduate);
 
         // "Email the survey link now" (ticked by default on Add Graduate).
-        if ($request->boolean('send_invite') && $graduate->invite_token !== null && filled($graduate->email)) {
+        if ($request->boolean('send_invite') && $graduate->invitation !== null && filled($graduate->email)) {
             $invitations->queue($graduate);
         }
 
@@ -84,7 +83,7 @@ class GraduateController extends Controller
             // "Send update reminder" (answered, has an email and a link, not demo data).
             'updateReminder' => [
                 'can' => $updates->canRemind($graduate),
-                'last' => $graduate->last_update_reminder_at?->format('F j, Y g:i A'),
+                'last' => $graduate->invitation?->last_update_reminder_at?->format('F j, Y g:i A'),
             ],
             'flash' => $request->session()->get('status'),
         ]);
@@ -126,7 +125,7 @@ class GraduateController extends Controller
                 'employment_status' => $graduate->employment_status,
             ],
             // Already has a personal survey link (uploaded, or given a Student ID before).
-            'hasLink' => $graduate->invite_token !== null,
+            'hasLink' => $graduate->invitation !== null,
         ]);
     }
 
@@ -145,11 +144,8 @@ class GraduateController extends Controller
      */
     private function giveSurveyLink(Graduate $graduate): void
     {
-        if (filled($graduate->student_id) && $graduate->invite_token === null) {
-            $graduate->forceFill([
-                'invite_token' => Str::random(48),
-                'invite_status' => 'pending',
-            ])->save();
+        if (filled($graduate->student_id)) {
+            $graduate->giveSurveyLink(); // does nothing if they already have one
         }
     }
 }

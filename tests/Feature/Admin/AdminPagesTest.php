@@ -54,8 +54,8 @@ it('keeps each page to one job', function () {
 });
 
 it('shows how many people are waiting for a survey reminder', function () {
-    Graduate::factory()->notAnswered()->create(['invite_status' => 'sent']);
-    Graduate::factory()->notAnswered()->create(['invite_status' => 'sent', 'is_demo' => true]); // never emailed
+    Graduate::factory()->notAnswered(['status' => 'sent'])->create();
+    Graduate::factory()->notAnswered(['status' => 'sent'])->create(['is_demo' => true]); // never emailed
 
     $this->actingAs($this->admin)
         ->get('/reminders/survey')

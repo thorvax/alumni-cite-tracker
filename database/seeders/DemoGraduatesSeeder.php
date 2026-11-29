@@ -32,7 +32,7 @@ class DemoGraduatesSeeder extends Seeder
                 'year_graduated' => fake()->numberBetween(2019, 2023),
             ])
             ->create($demo);
-        Graduate::factory()->count(6)->notAnswered()->create($demo + ['email' => null, 'invite_status' => 'pending', 'invite_sent_at' => null]);
-        Graduate::factory()->count(6)->notAnswered()->create($demo + ['invite_status' => 'failed', 'invite_sent_at' => null]);
+        Graduate::factory()->count(6)->notAnswered(['status' => 'pending', 'sent_at' => null])->create($demo + ['email' => null]);
+        Graduate::factory()->count(6)->notAnswered(['status' => 'failed', 'sent_at' => null])->create($demo);
     }
 }

@@ -25,7 +25,7 @@ class SendUpdateReminder implements ShouldQueue
     {
         $graduate = Graduate::find($this->graduateId);
 
-        if ($graduate === null || blank($graduate->email) || $graduate->invite_token === null) {
+        if ($graduate === null || blank($graduate->email) || $graduate->invitation === null) {
             return;
         }
 

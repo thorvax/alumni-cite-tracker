@@ -29,7 +29,7 @@ class ActivationController extends Controller
      */
     public function link(Request $request, string $token): RedirectResponse
     {
-        $graduate = Graduate::query()->where('invite_token', $token)->first();
+        $graduate = Graduate::query()->whereRelation('invitation', 'token', $token)->first();
 
         if ($graduate === null) {
             return redirect('/');

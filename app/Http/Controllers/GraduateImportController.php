@@ -182,9 +182,8 @@ class GraduateImportController extends Controller
                 // Optional columns; the survey answers replace them later.
                 'course_id' => Course::idFor($row['course'] ?? null),
                 'year_graduated' => $row['year_graduated'] ?? null,
-                'invite_token' => Str::random(48),
-                'invite_status' => 'pending',
             ]);
+            $graduate->giveSurveyLink();
 
             $created++;
 
@@ -209,7 +208,7 @@ class GraduateImportController extends Controller
 
     public function resend(Graduate $graduate): RedirectResponse
     {
-        abort_if($graduate->invite_token === null || blank($graduate->email) || $graduate->survey_completed_at !== null, 422);
+        abort_if($graduate->invitation === null || blank($graduate->email) || $graduate->survey_completed_at !== null, 422);
 
         $this->invitations->queue($graduate);
 
@@ -218,7 +217,7 @@ class GraduateImportController extends Controller
 
     public function resendFailed(): RedirectResponse
     {
-        $failed = Graduate::query()->invited()->withEmail()->whereNull('survey_completed_at')->where('invite_status', 'failed')->get();
+        $failed = Graduate::query()->invited()->withEmail()->whereNull('survey_completed_at')->whereRelation('invitation', 'status', 'failed')->get();
 
         $count = $this->invitations->queueMany($failed);
 
@@ -230,7 +229,7 @@ class GraduateImportController extends Controller
      */
     public function saveEmail(Request $request, Graduate $graduate): RedirectResponse
     {
-        abort_if($graduate->invite_token === null, 404);
+        abort_if($graduate->invitation === null, 404);
 
         $data = $request->validate(['email' => ['required', 'email', 'max:150']], [
             'email.required' => 'Enter an email address.',

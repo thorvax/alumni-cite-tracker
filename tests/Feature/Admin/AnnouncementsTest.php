@@ -340,14 +340,14 @@ it('escapes the message in the email and links to the right page', function () {
         ->not->toContain('<script>alert(1)')
         ->toContain(route('alumni.announcements.show', $selected))
         // Not activated yet: their personal link is included.
-        ->toContain(route('survey.invite', ['token' => $graduate->invite_token]))
+        ->toContain(route('survey.invite', ['token' => $graduate->invitation->token]))
         ->toContain('UCU Main Campus, CITE Building');
 
     $public = Announcement::factory()->sent()->public()->create();
     $html = (new AnnouncementMail($public, $graduate))->render();
 
     expect($html)->toContain(route('announcements.show', $public))
-        ->not->toContain(route('survey.invite', ['token' => $graduate->invite_token]));
+        ->not->toContain(route('survey.invite', ['token' => $graduate->invitation->token]));
 });
 
 it('publishes only once', function () {

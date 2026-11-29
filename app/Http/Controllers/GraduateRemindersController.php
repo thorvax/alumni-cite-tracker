@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AppSetting;
 use App\Models\Graduate;
+use App\Models\GraduateInvitation;
 use App\Services\UpdateReminderService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -43,12 +44,13 @@ class GraduateRemindersController extends Controller
         $lists = [
             'due' => fn (): Builder => $updates->due(),
             'manual' => fn (): Builder => $updates->audience($target, $staleMonths),
-            'sent' => fn (): Builder => Graduate::query()->whereNotNull('last_update_reminder_at'),
+            'sent' => fn (): Builder => Graduate::query()->whereHas('invitation', fn (Builder $q) => $q->whereNotNull('last_update_reminder_at')),
         ];
 
         $query = $lists[$list]();
         $query = $list === 'sent'
-            ? $query->orderByDesc('last_update_reminder_at')
+            // Newest reminder first (the time is on the graduate's invitation).
+            ? $query->orderByDesc(GraduateInvitation::query()->select('last_update_reminder_at')->whereColumn('graduate_invitations.graduate_id', 'graduates.id'))
             : $query->orderBy('full_name');
 
         $page = $query->orderBy('id')->paginate($perPage)->withQueryString();
@@ -66,7 +68,7 @@ class GraduateRemindersController extends Controller
                 'year' => $graduate->year_graduated,
                 'email' => $graduate->email,
                 'lastAnswer' => ($graduate->survey_updated_at ?? $graduate->survey_completed_at)?->format('M j, Y'),
-                'reminded' => $graduate->last_update_reminder_at?->format('M j, Y g:i A'),
+                'reminded' => $graduate->invitation?->last_update_reminder_at?->format('M j, Y g:i A'),
                 // Not activated: the email also includes their activation link.
                 'activated' => $graduate->isActivated(),
             ]),

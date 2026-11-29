@@ -15,7 +15,7 @@ class InvitationService
 
     public function queue(Graduate $graduate, bool $reminder = false, int $delaySeconds = 0): void
     {
-        $graduate->forceFill(['invite_status' => 'queued', 'invite_error' => null])->save();
+        $graduate->giveSurveyLink()->forceFill(['status' => 'queued', 'error' => null])->save();
 
         SendSurveyInvitation::dispatch($graduate->id, $reminder)->delay(now()->addSeconds($delaySeconds));
     }
@@ -47,7 +47,7 @@ class InvitationService
             ->invited()
             ->withEmail()
             ->whereNull('survey_completed_at')
-            ->where('invite_status', 'sent')
+            ->whereRelation('invitation', 'status', 'sent')
             ->get();
     }
 
@@ -67,12 +67,13 @@ class InvitationService
             ->invited()
             ->withEmail()
             ->whereNull('survey_completed_at')
-            ->where('invite_status', 'sent')
-            ->where('reminder_count', '<', $max)
-            ->where(function (Builder $query) use ($cutoff) {
-                $query->where('last_reminded_at', '<=', $cutoff)
-                    ->orWhere(fn (Builder $q) => $q->whereNull('last_reminded_at')->where('invite_sent_at', '<=', $cutoff));
-            })
+            ->whereHas('invitation', fn (Builder $invitation) => $invitation
+                ->where('status', 'sent')
+                ->where('reminder_count', '<', $max)
+                ->where(function (Builder $query) use ($cutoff) {
+                    $query->where('last_reminded_at', '<=', $cutoff)
+                        ->orWhere(fn (Builder $q) => $q->whereNull('last_reminded_at')->where('sent_at', '<=', $cutoff));
+                }))
             ->get();
     }
 }

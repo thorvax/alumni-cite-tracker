@@ -28,9 +28,10 @@ class SendSurveyInvitation implements ShouldQueue
     public function handle(): void
     {
         $graduate = Graduate::find($this->graduateId);
+        $invitation = $graduate?->invitation;
 
-        // They answered in the meantime, or there is nobody to email.
-        if ($graduate === null || $graduate->survey_completed_at !== null || blank($graduate->email)) {
+        // They answered in the meantime, or there is nobody (or no link) to email.
+        if ($graduate === null || $invitation === null || $graduate->survey_completed_at !== null || blank($graduate->email)) {
             return;
         }
 
@@ -42,13 +43,13 @@ class SendSurveyInvitation implements ShouldQueue
             return;
         }
 
-        $graduate->forceFill([
-            'invite_status' => 'sent',
-            'invite_error' => null,
+        $invitation->forceFill([
+            'status' => 'sent',
+            'error' => null,
             // The first email sets the sent time; reminders only count up.
-            'invite_sent_at' => $this->reminder ? $graduate->invite_sent_at : now(),
-            'reminder_count' => $this->reminder ? $graduate->reminder_count + 1 : $graduate->reminder_count,
-            'last_reminded_at' => $this->reminder ? now() : $graduate->last_reminded_at,
+            'sent_at' => $this->reminder ? $invitation->sent_at : now(),
+            'reminder_count' => $this->reminder ? $invitation->reminder_count + 1 : $invitation->reminder_count,
+            'last_reminded_at' => $this->reminder ? now() : $invitation->last_reminded_at,
         ])->save();
     }
 
@@ -66,9 +67,9 @@ class SendSurveyInvitation implements ShouldQueue
 
     private function markFailed(Graduate $graduate, Throwable $exception): void
     {
-        $graduate->forceFill([
-            'invite_status' => 'failed',
-            'invite_error' => Str::limit($exception->getMessage(), 240),
+        $graduate->invitation?->forceFill([
+            'status' => 'failed',
+            'error' => Str::limit($exception->getMessage(), 240),
         ])->save();
     }
 }

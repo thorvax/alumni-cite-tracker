@@ -291,14 +291,16 @@ class GraduateReport
      */
     public function responseFunnel(): array
     {
+        // Uploaded = has a personal survey link (an invitation).
         $row = $this->graduates()
-            ->whereNotNull('invite_token')
+            ->has('invitation')
             ->selectRaw('count(*) as uploaded')
             ->selectRaw("sum(case when email is not null and email <> '' then 1 else 0 end) as with_email")
-            ->selectRaw('sum(case when invite_sent_at is not null then 1 else 0 end) as sent')
             ->selectRaw('sum(case when survey_completed_at is not null then 1 else 0 end) as answered')
             ->toBase()
             ->first();
+
+        $sent = $this->graduates()->whereHas('invitation', fn (Builder $q) => $q->whereNotNull('sent_at'))->count();
 
         $uploaded = (int) ($row->uploaded ?? 0);
         $answered = (int) ($row->answered ?? 0);
@@ -306,7 +308,7 @@ class GraduateReport
         $stages = collect([
             'Uploaded' => $uploaded,
             'With email' => (int) ($row->with_email ?? 0),
-            'Email sent' => (int) ($row->sent ?? 0),
+            'Email sent' => $sent,
             'Answered' => $answered,
         ]);
 
@@ -317,8 +319,8 @@ class GraduateReport
             'byCourse' => $this->responseRateBy('course_id'),
             'byYear' => $this->responseRateBy('year_graduated'),
             // Uploaded without a course / year (not in the upload file, and not answered yet).
-            'noCourse' => $this->graduates()->whereNotNull('invite_token')->whereNull('course_id')->count(),
-            'noYear' => $this->graduates()->whereNotNull('invite_token')->whereNull('year_graduated')->count(),
+            'noCourse' => $this->graduates()->has('invitation')->whereNull('course_id')->count(),
+            'noYear' => $this->graduates()->has('invitation')->whereNull('year_graduated')->count(),
         ];
     }
 
@@ -331,7 +333,7 @@ class GraduateReport
     private function responseRateBy(string $column): array
     {
         return array_values($this->graduates()
-            ->whereNotNull('invite_token')
+            ->has('invitation')
             ->whereNotNull($column)
             ->groupBy($column)
             ->orderBy($column)

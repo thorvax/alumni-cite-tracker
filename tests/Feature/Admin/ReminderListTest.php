@@ -13,9 +13,9 @@ beforeEach(function () {
 });
 
 /** An uploaded graduate who answered on the given date. */
-function remindable(DateTimeInterface $answered, array $attributes = []): Graduate
+function remindable(DateTimeInterface $answered, array $attributes = [], array $invitation = []): Graduate
 {
-    return Graduate::factory()->invited()->create($attributes + [
+    return Graduate::factory()->invited($invitation)->create($attributes + [
         'survey' => ['need-help' => ['help_needed' => 'Tips']],
         'survey_completed_at' => $answered,
     ]);
@@ -24,7 +24,7 @@ function remindable(DateTimeInterface $answered, array $attributes = []): Gradua
 it('lists who the next automatic run will remind', function () {
     $due = remindable(now()->subYear(), ['full_name' => 'Ana Due']);
     remindable(now()->subMonth()); // updated recently: not due
-    remindable(now()->subYear(), ['last_update_reminder_at' => now()->subMonth()]); // reminded recently
+    remindable(now()->subYear(), [], ['last_update_reminder_at' => now()->subMonth()]); // reminded recently
     remindable(now()->subYear(), ['is_demo' => true]); // demo: never emailed
 
     $this->actingAs($this->admin)
@@ -58,8 +58,8 @@ it('previews who "Send now" would remind for a chosen group', function () {
 });
 
 it('lists everyone already reminded, newest first', function () {
-    $older = remindable(now()->subYear(), ['last_update_reminder_at' => now()->subMonths(2)]);
-    $newer = remindable(now()->subYear(), ['last_update_reminder_at' => now()->subDay()]);
+    $older = remindable(now()->subYear(), [], ['last_update_reminder_at' => now()->subMonths(2)]);
+    $newer = remindable(now()->subYear(), [], ['last_update_reminder_at' => now()->subDay()]);
     remindable(now()->subYear()); // never reminded
 
     $this->actingAs($this->admin)

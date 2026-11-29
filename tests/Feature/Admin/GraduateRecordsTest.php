@@ -65,7 +65,7 @@ it('gives a graduate with a Student ID a survey link and emails it', function ()
 
     $graduate = Graduate::sole();
 
-    expect($graduate->invite_token)->toHaveLength(48)
+    expect($graduate->invitation->token)->toHaveLength(48)
         ->and($graduate->invitationStatus())->toBe('queued');
 
     Queue::assertPushed(SendSurveyInvitation::class, 1);
@@ -116,7 +116,7 @@ it('checks the Student ID, Last Name, course and year', function () {
 });
 
 it('gives an older graduate without a survey link one when saved on edit', function () {
-    $graduate = Graduate::factory()->create(['student_id' => '20244012', 'invite_token' => null]);
+    $graduate = Graduate::factory()->create(['student_id' => '20244012']);
 
     $this->actingAs($this->admin)
         ->get("/graduates/{$graduate->id}/edit")
@@ -126,19 +126,19 @@ it('gives an older graduate without a survey link one when saved on edit', funct
         ->patch("/graduates/{$graduate->id}", graduateForm(['student_id' => '20244012', 'last_name' => 'Dela Cruz']))
         ->assertRedirect("/graduates/{$graduate->id}");
 
-    expect($graduate->refresh()->invite_token)->not->toBeNull()
+    expect($graduate->refresh()->invitation?->token)->not->toBeNull()
         ->and($graduate->invitationStatus())->toBe('pending');
 });
 
 it('keeps the same Student ID on edit without a "taken" error', function () {
     $graduate = Graduate::factory()->invited()->create(['student_id' => '20244012', 'last_name' => 'Dela Cruz']);
-    $token = $graduate->invite_token;
+    $token = $graduate->invitation->token;
 
     $this->actingAs($this->admin)
         ->patch("/graduates/{$graduate->id}", graduateForm(['student_id' => '20244012', 'last_name' => 'Dela Cruz']))
         ->assertSessionHasNoErrors();
 
-    expect($graduate->refresh()->invite_token)->toBe($token); // the link does not change
+    expect($graduate->refresh()->invitation?->token)->toBe($token); // the link does not change
 });
 
 it('lets a graduate added by hand activate their account from the link', function () {
@@ -153,7 +153,7 @@ it('lets a graduate added by hand activate their account from the link', functio
 
     $graduate = Graduate::sole();
 
-    $this->get('/survey/start/'.$graduate->invite_token)->assertRedirect('/alumni/activate');
+    $this->get('/survey/start/'.$graduate->invitation->token)->assertRedirect('/alumni/activate');
     $this->post('/alumni/activate', ['student_id' => '20244012', 'last_name' => 'dela cruz'])
         ->assertRedirect('/alumni/verify-code');
 
