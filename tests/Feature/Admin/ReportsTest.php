@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Course;
 use App\Models\Graduate;
 use App\Models\User;
 use App\Support\Reports\GraduateReport;
@@ -24,7 +25,7 @@ function respondent(string $status, string $course, int $year, array $job = []):
 
     return Graduate::factory()->create([
         'employment_status' => $status,
-        'course' => $course,
+        'course_id' => Course::idFor($course),
         'year_graduated' => $year,
         'survey' => $survey,
         'survey_completed_at' => now(),
@@ -65,9 +66,9 @@ it('counts employment status with percentages and the employment rate', function
 });
 
 it('breaks employment down by course code and by year', function () {
-    Graduate::factory()->count(3)->create(['course' => BSIT, 'year_graduated' => 2022, 'employment_status' => 'Employed']);
-    Graduate::factory()->create(['course' => BSIT, 'year_graduated' => 2023, 'employment_status' => 'Unemployed']);
-    Graduate::factory()->create(['course' => ACT, 'year_graduated' => 2023, 'employment_status' => 'Further Studies']);
+    Graduate::factory()->count(3)->create(['course_id' => Course::idFor(BSIT), 'year_graduated' => 2022, 'employment_status' => 'Employed']);
+    Graduate::factory()->create(['course_id' => Course::idFor(BSIT), 'year_graduated' => 2023, 'employment_status' => 'Unemployed']);
+    Graduate::factory()->create(['course_id' => Course::idFor(ACT), 'year_graduated' => 2023, 'employment_status' => 'Further Studies']);
 
     $report = new GraduateReport;
     $bsit = collect($report->employmentByCourse())->firstWhere('label', 'BSIT');
@@ -86,7 +87,7 @@ it('counts job related to the course from the first and the current job', functi
     respondent('Employed', BSIT, 2023, ['current_related' => 'no']);
     respondent('Employed', ACT, 2023, ['current_related' => 'yes']);
     // Did not complete the survey: never counted in survey charts.
-    Graduate::factory()->create(['course' => BSIT, 'survey' => ['first-current-job' => ['first_related' => 'no']]]);
+    Graduate::factory()->create(['course_id' => Course::idFor(BSIT), 'survey' => ['first-current-job' => ['first_related' => 'no']]]);
 
     $related = (new GraduateReport)->jobRelated();
     $bsit = collect($related['courses'])->firstWhere('label', 'BSIT');
@@ -116,7 +117,7 @@ it('counts time to land the first job in survey order with Other grouped', funct
 it('builds the survey progress funnel for uploaded graduates', function () {
     Graduate::factory()->count(3)->notAnswered()->create();
     Graduate::factory()->notAnswered()->create(['email' => null, 'invite_sent_at' => null]);
-    Graduate::factory()->count(2)->invited()->withSurvey()->create(['course' => BSIT, 'year_graduated' => 2023]);
+    Graduate::factory()->count(2)->invited()->withSurvey()->create(['course_id' => Course::idFor(BSIT), 'year_graduated' => 2023]);
     Graduate::factory()->create(); // added by hand, not uploaded
 
     $funnel = (new GraduateReport)->responseFunnel();
@@ -133,10 +134,10 @@ it('builds the survey progress funnel for uploaded graduates', function () {
 
 it('shows the response rate per course and year from the upload columns', function () {
     // Uploaded with Course and Year, not answered yet.
-    Graduate::factory()->count(3)->notAnswered()->create(['course' => BSIT, 'year_graduated' => 2024]);
-    Graduate::factory()->notAnswered()->create(['course' => ACT, 'year_graduated' => 2024]);
+    Graduate::factory()->count(3)->notAnswered()->create(['course_id' => Course::idFor(BSIT), 'year_graduated' => 2024]);
+    Graduate::factory()->notAnswered()->create(['course_id' => Course::idFor(ACT), 'year_graduated' => 2024]);
     // Uploaded and answered.
-    Graduate::factory()->invited()->withSurvey()->create(['course' => BSIT, 'year_graduated' => 2024]);
+    Graduate::factory()->invited()->withSurvey()->create(['course_id' => Course::idFor(BSIT), 'year_graduated' => 2024]);
 
     $funnel = (new GraduateReport)->responseFunnel();
 
@@ -210,7 +211,7 @@ function answered(string $status, array $steps, string $course = BSIT): Graduate
 
     return Graduate::factory()->create([
         'employment_status' => $status,
-        'course' => $course,
+        'course_id' => Course::idFor($course),
         'year_graduated' => 2023,
         'survey' => $survey,
         'survey_completed_at' => now(),

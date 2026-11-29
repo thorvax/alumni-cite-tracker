@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AppSetting;
+use App\Models\Course;
 use App\Models\Graduate;
 use App\Services\InvitationService;
 use App\Support\Import\StudentSheetReader;
@@ -179,7 +180,7 @@ class GraduateImportController extends Controller
                 'last_name' => $row['last_name'],
                 'email' => $row['email'],
                 // Optional columns; the survey answers replace them later.
-                'course' => $row['course'] ?? null,
+                'course_id' => Course::idFor($row['course'] ?? null),
                 'year_graduated' => $row['year_graduated'] ?? null,
                 'invite_token' => Str::random(48),
                 'invite_status' => 'pending',

@@ -234,7 +234,7 @@ class SurveyController extends Controller
             $step === 'general-information' => ['last_name' => $graduate->last_name, 'email' => $graduate->email],
             // Course and Year from the bulk upload (if the admin filled them in).
             $step === 'educational-background' => [
-                'course' => $graduate->course,
+                'course' => $graduate->course?->name,
                 'year_graduated' => $graduate->year_graduated !== null ? (string) $graduate->year_graduated : null,
             ],
             default => [],
@@ -348,7 +348,7 @@ class SurveyController extends Controller
             ],
 
             'educational-background' => [
-                'course' => ['required', 'string', 'max:150'],
+                'course' => ['required', 'string', 'exists:courses,name'],
                 'year_graduated' => ['required', 'integer', 'between:1966,'.date('Y')],
                 'exam' => ['nullable', 'in:let,csc_professional,csc_sub_professional'],
                 'exam_date' => ['nullable', 'date', 'before_or_equal:today'],

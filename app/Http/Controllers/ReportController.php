@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Course;
 use App\Models\Graduate;
 use App\Support\Reports\GraduateReport;
 use Illuminate\Http\Request;
@@ -22,11 +23,11 @@ class ReportController extends Controller
 
         return Inertia::render('admin/reports', [
             'filters' => [
-                'course' => $course !== null ? Graduate::COURSE_CODES[$course] ?? $course : '',
+                'course' => $course->code ?? '',
                 'year' => $year !== null ? (string) $year : '',
             ],
             'options' => [
-                'courses' => array_values(Graduate::COURSE_CODES),
+                'courses' => Course::list()->pluck('code')->all(),
                 'years' => $this->years(),
             ],
             'status' => $report->employmentStatus(),
@@ -103,7 +104,7 @@ class ReportController extends Controller
         }
 
         $name = 'cite-report'
-            .($course !== null ? '-'.(Graduate::COURSE_CODES[$course] ?? 'course') : '')
+            .($course !== null ? '-'.$course->code : '')
             .($year !== null ? '-'.$year : '')
             .'.csv';
 
@@ -115,7 +116,7 @@ class ReportController extends Controller
             }
 
             fwrite($out, "\xEF\xBB\xBF"); // lets Excel read the file as UTF-8
-            fputcsv($out, ['CITE Tracker report', 'Course: '.($course ?? 'All'), 'Year graduated: '.($year ?? 'All'), 'Generated: '.now()->format('Y-m-d H:i')]);
+            fputcsv($out, ['CITE Tracker report', 'Course: '.($course->name ?? 'All'), 'Year graduated: '.($year ?? 'All'), 'Generated: '.now()->format('Y-m-d H:i')]);
             fputcsv($out, ['Report', 'Group', 'Label', 'Count', 'Percent']);
 
             foreach ($rows as $row) {
@@ -129,17 +130,17 @@ class ReportController extends Controller
     /**
      * Course comes in as a code (ACT, BLIS, BSIT) and year as a number; anything else means "All".
      *
-     * @return array{0: string|null, 1: int|null}
+     * @return array{0: Course|null, 1: int|null}
      */
     private function filters(Request $request): array
     {
-        $code = strtoupper($request->string('course')->toString());
-        $course = array_search($code, Graduate::COURSE_CODES, true);
+        $code = $request->string('course')->toString();
+        $course = Course::list()->first(fn (Course $c) => strcasecmp($c->code, $code) === 0);
 
         $year = $request->integer('year');
 
         return [
-            is_string($course) ? $course : null,
+            $course,
             in_array($year, $this->years(), true) ? $year : null,
         ];
     }

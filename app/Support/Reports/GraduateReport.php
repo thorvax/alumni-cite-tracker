@@ -2,6 +2,7 @@
 
 namespace App\Support\Reports;
 
+use App\Models\Course;
 use App\Models\Graduate;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -32,10 +33,10 @@ class GraduateReport
     ];
 
     /**
-     * @param  string|null  $course  Full course name (see Graduate::COURSE_CODES), or null for all.
+     * @param  Course|null  $course  The course to show, or null for all.
      */
     public function __construct(
-        private ?string $course = null,
+        private ?Course $course = null,
         private ?int $year = null,
     ) {}
 
@@ -47,7 +48,7 @@ class GraduateReport
     private function graduates(): Builder
     {
         return Graduate::query()
-            ->when($this->course !== null, fn (Builder $q) => $q->where('course', $this->course))
+            ->when($this->course !== null, fn (Builder $q) => $q->where('course_id', $this->course?->id))
             ->when($this->year !== null, fn (Builder $q) => $q->where('year_graduated', $this->year));
     }
 
@@ -93,20 +94,20 @@ class GraduateReport
     public function employmentByCourse(): array
     {
         $rows = $this->graduates()
-            ->whereNotNull('course')
+            ->whereNotNull('course_id')
             ->whereIn('employment_status', Graduate::STATUSES)
-            ->groupBy('course', 'employment_status')
-            ->selectRaw('course, employment_status, count(*) as aggregate')
+            ->groupBy('course_id', 'employment_status')
+            ->selectRaw('course_id, employment_status, count(*) as aggregate')
             ->toBase()
             ->get();
 
-        return array_values($rows->groupBy('course')
-            ->map(function (Collection $group, string $course) {
+        return array_values($rows->groupBy('course_id')
+            ->map(function (Collection $group, int|string $courseId) {
                 $counts = $group->pluck('aggregate', 'employment_status')->map(fn ($count) => (int) $count);
                 $total = (int) $counts->sum();
 
                 return [
-                    'label' => Graduate::COURSE_CODES[$course] ?? $course,
+                    'label' => self::courseCode($courseId),
                     'total' => $total,
                     'items' => self::items(collect(Graduate::STATUSES)->mapWithKeys(fn ($s) => [$s => $counts->get($s, 0)]), $total),
                 ];
@@ -150,16 +151,16 @@ class GraduateReport
     {
         $rows = $this->respondents()
             ->select([
-                'course',
+                'course_id',
                 self::answer('first-current-job', 'first_related').' as first_related',
                 self::answer('first-current-job', 'current_related').' as current_related',
             ])
             ->selectRaw('count(*) as aggregate')
-            ->groupBy('course', self::answer('first-current-job', 'first_related'), self::answer('first-current-job', 'current_related'))
+            ->groupBy('course_id', self::answer('first-current-job', 'first_related'), self::answer('first-current-job', 'current_related'))
             ->toBase()
             ->get()
             ->map(fn ($row) => [
-                'course' => Graduate::COURSE_CODES[$row->course] ?? ($row->course ?? 'Unknown'),
+                'course' => self::courseCode($row->course_id),
                 'related' => self::clean($row->first_related) ?? self::clean($row->current_related),
                 'count' => (int) $row->aggregate,
             ])
@@ -313,10 +314,10 @@ class GraduateReport
             'uploaded' => $uploaded,
             'rate' => ['count' => $answered, 'percent' => self::percent($answered, $uploaded)],
             'stages' => $uploaded > 0 ? self::items($stages, $uploaded) : [],
-            'byCourse' => $this->responseRateBy('course'),
+            'byCourse' => $this->responseRateBy('course_id'),
             'byYear' => $this->responseRateBy('year_graduated'),
             // Uploaded without a course / year (not in the upload file, and not answered yet).
-            'noCourse' => $this->graduates()->whereNotNull('invite_token')->whereNull('course')->count(),
+            'noCourse' => $this->graduates()->whereNotNull('invite_token')->whereNull('course_id')->count(),
             'noYear' => $this->graduates()->whereNotNull('invite_token')->whereNull('year_graduated')->count(),
         ];
     }
@@ -340,7 +341,7 @@ class GraduateReport
             ->toBase()
             ->get()
             ->map(fn ($row) => [
-                'label' => (string) ($column === 'course' ? (Graduate::COURSE_CODES[$row->value] ?? $row->value) : $row->value),
+                'label' => $column === 'course_id' ? self::courseCode($row->value) : (string) $row->value,
                 'uploaded' => (int) $row->uploaded,
                 'answered' => (int) $row->answered,
                 'percent' => self::percent((int) $row->answered, (int) $row->uploaded),
@@ -495,6 +496,12 @@ class GraduateReport
         }
 
         return is_scalar($value) ? (string) $value : null;
+    }
+
+    /** The course code (ACT, BLIS, BSIT) for a course_id from a grouped query. */
+    private static function courseCode(mixed $courseId): string
+    {
+        return Course::list()->find((int) $courseId)->code ?? 'Unknown';
     }
 
     /** Never divides by zero. */

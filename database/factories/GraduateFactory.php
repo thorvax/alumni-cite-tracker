@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Course;
 use App\Models\Graduate;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -43,7 +44,7 @@ class GraduateFactory extends Factory
             'region' => 'Region I (Ilocos Region)',
             'province' => 'Pangasinan',
             'city' => 'City of Urdaneta',
-            'course' => fake()->randomElement(array_keys(Graduate::COURSE_CODES)),
+            'course_id' => fake()->randomElement(Course::list()->modelKeys()),
             'year_graduated' => fake()->numberBetween(2019, 2023),
             'employment_status' => $status,
         ];
@@ -70,7 +71,7 @@ class GraduateFactory extends Factory
     {
         return $this->invited()->state(fn (array $attributes) => [
             'full_name' => $attributes['last_name'],
-            'course' => null,
+            'course_id' => null,
             'year_graduated' => null,
             'employment_status' => null,
             'birth_date' => null,
@@ -93,7 +94,7 @@ class GraduateFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'survey' => self::surveyAnswers(
                 (string) $attributes['employment_status'],
-                (string) $attributes['course'],
+                (string) Course::list()->firstWhere('id', $attributes['course_id'])?->name,
                 (int) $attributes['year_graduated'],
             ),
             'survey_completed_at' => now()->subDays(fake()->numberBetween(0, 90)),
