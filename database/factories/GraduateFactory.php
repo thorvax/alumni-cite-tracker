@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Models\Course;
 use App\Models\Graduate;
 use App\Models\GraduateInvitation;
+use App\Models\SurveyResponse;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -89,14 +90,41 @@ class GraduateFactory extends Factory
      */
     public function withSurvey(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'survey' => self::surveyAnswers(
-                (string) $attributes['employment_status'],
-                (string) Course::list()->firstWhere('id', $attributes['course_id'])?->name,
-                (int) $attributes['year_graduated'],
-            ),
-            'survey_completed_at' => now()->subDays(fake()->numberBetween(0, 90)),
+        return $this->state(fn () => ['survey_completed_at' => now()->subDays(fake()->numberBetween(0, 90))])
+            ->afterCreating(fn (Graduate $graduate) => self::saveAnswers($graduate, self::surveyAnswers(
+                (string) $graduate->employment_status,
+                (string) $graduate->course?->name,
+                (int) $graduate->year_graduated,
+            )));
+    }
+
+    /**
+     * Has these survey answers (saved as their latest survey response).
+     * It does not set survey_completed_at; pass it to create() when needed.
+     *
+     * @param  array<string, array<string, mixed>>  $answers  Answers keyed by step slug.
+     * @param  list<string>|null  $changes  Survey parts changed in that submission.
+     */
+    public function withAnswers(array $answers, ?array $changes = null): static
+    {
+        return $this->afterCreating(fn (Graduate $graduate) => self::saveAnswers($graduate, $answers, $changes));
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $answers
+     * @param  list<string>|null  $changes
+     */
+    private static function saveAnswers(Graduate $graduate, array $answers, ?array $changes = null): void
+    {
+        $response = SurveyResponse::create([
+            'graduate_id' => $graduate->id,
+            'data' => $answers,
+            'changes' => $changes,
+            'submitted_at' => $graduate->survey_updated_at ?? $graduate->survey_completed_at ?? now(),
         ]);
+
+        $graduate->forceFill(['survey_response_id' => $response->id])->save();
+        $graduate->setRelation('surveyResponse', $response);
     }
 
     /**

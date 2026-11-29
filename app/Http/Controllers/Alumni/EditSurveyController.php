@@ -21,12 +21,12 @@ class EditSurveyController extends Controller
         /** @var Graduate $graduate */
         $graduate = $request->user('graduate');
 
-        if (empty($graduate->survey)) {
+        if ($graduate->surveyAnswers() === []) {
             return to_route('survey.start');
         }
 
         // Saved answers are keyed by step slug, the same shape the survey keeps in the session.
-        $answers = Arr::only($graduate->survey, SurveyController::STEPS);
+        $answers = Arr::only($graduate->surveyAnswers(), SurveyController::STEPS);
 
         // They certify again that the updated information is true. (Older answers
         // may still hold the step A "privacy" tick; the agreement is now on the letter page.)

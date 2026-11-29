@@ -86,8 +86,7 @@ class GraduateSections
      */
     public static function for(Graduate $graduate): array
     {
-        /** @var array<string, array<string, mixed>> $survey */
-        $survey = $graduate->survey ?? [];
+        $survey = $graduate->surveyAnswers();
         $education = $survey['educational-background'] ?? [];
         $trainings = $survey['trainings'] ?? [];
         $employment = $survey['employment-data'] ?? [];

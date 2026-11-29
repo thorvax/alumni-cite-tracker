@@ -23,11 +23,10 @@ function respondent(string $status, string $course, int $year, array $job = []):
         $survey['first-current-job'] = $job;
     }
 
-    return Graduate::factory()->create([
+    return Graduate::factory()->withAnswers($survey)->create([
         'employment_status' => $status,
         'course_id' => Course::idFor($course),
         'year_graduated' => $year,
-        'survey' => $survey,
         'survey_completed_at' => now(),
     ]);
 }
@@ -87,7 +86,7 @@ it('counts job related to the course from the first and the current job', functi
     respondent('Employed', BSIT, 2023, ['current_related' => 'no']);
     respondent('Employed', ACT, 2023, ['current_related' => 'yes']);
     // Did not complete the survey: never counted in survey charts.
-    Graduate::factory()->create(['course_id' => Course::idFor(BSIT), 'survey' => ['first-current-job' => ['first_related' => 'no']]]);
+    Graduate::factory()->withAnswers(['first-current-job' => ['first_related' => 'no']])->create(['course_id' => Course::idFor(BSIT)]);
 
     $related = (new GraduateReport)->jobRelated();
     $bsit = collect($related['courses'])->firstWhere('label', 'BSIT');
@@ -209,11 +208,10 @@ function answered(string $status, array $steps, string $course = BSIT): Graduate
         $survey[$step] = $answers + ($survey[$step] ?? []);
     }
 
-    return Graduate::factory()->create([
+    return Graduate::factory()->withAnswers($survey)->create([
         'employment_status' => $status,
         'course_id' => Course::idFor($course),
         'year_graduated' => 2023,
-        'survey' => $survey,
         'survey_completed_at' => now(),
     ]);
 }

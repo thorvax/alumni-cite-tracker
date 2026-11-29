@@ -15,10 +15,11 @@ beforeEach(function () {
 /** An uploaded graduate who answered on the given date. */
 function remindable(DateTimeInterface $answered, array $attributes = [], array $invitation = []): Graduate
 {
-    return Graduate::factory()->invited($invitation)->create($attributes + [
-        'survey' => ['need-help' => ['help_needed' => 'Tips']],
-        'survey_completed_at' => $answered,
-    ]);
+    return Graduate::factory()->invited($invitation)
+        ->withAnswers(['need-help' => ['help_needed' => 'Tips']])
+        ->create($attributes + [
+            'survey_completed_at' => $answered,
+        ]);
 }
 
 it('lists who the next automatic run will remind', function () {
