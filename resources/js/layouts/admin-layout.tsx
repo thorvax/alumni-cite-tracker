@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { PropsWithChildren, ReactNode } from 'react';
 import ThemeToggle from '@/components/survey/theme-toggle';
+import { useWebSchedulerPing } from '@/hooks/use-web-scheduler-ping';
 
 const nav = [
     { key: 'dashboard', label: 'Dashboard', href: '/dashboard', icon: House },
@@ -72,6 +73,9 @@ export default function AdminLayout({
     actions,
     children,
 }: Props) {
+    // Hosting without cron: runs due scheduled tasks while the panel is open.
+    useWebSchedulerPing();
+
     return (
         <div className="ad" data-page={page}>
             <aside className="ad-side">

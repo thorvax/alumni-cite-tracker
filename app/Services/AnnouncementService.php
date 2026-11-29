@@ -7,6 +7,7 @@ use App\Models\Announcement;
 use App\Models\AnnouncementRecipient;
 use App\Models\Graduate;
 use App\Support\Announcements\AudienceResolver;
+use App\Support\WebScheduler;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -16,6 +17,29 @@ use Illuminate\Support\Facades\DB;
 class AnnouncementService
 {
     public function __construct(private readonly AudienceResolver $resolver) {}
+
+    /**
+     * Sends every scheduled announcement whose time has come (used by
+     * `cite:publish-announcements` and by the web scheduler).
+     *
+     * @return list<array{title: string, emails: int}>
+     */
+    public function publishDue(): array
+    {
+        $due = Announcement::query()
+            ->where('status', 'scheduled')
+            ->where('publish_at', '<=', now())
+            ->orderBy('publish_at')
+            ->get();
+
+        $sent = [];
+
+        foreach ($due as $announcement) {
+            $sent[] = ['title' => $announcement->title, 'emails' => $this->publish($announcement)];
+        }
+
+        return $sent;
+    }
 
     /**
      * Sends a draft or scheduled announcement now. Returns how many emails were queued.
@@ -66,6 +90,16 @@ class AnnouncementService
     }
 
     /**
+     * Emails one recipient again (the Resend button). Without cron it goes out right away.
+     */
+    public function send(AnnouncementRecipient $recipient): void
+    {
+        $recipient->forceFill(['email_status' => 'queued', 'email_error' => null])->save();
+
+        WebScheduler::dispatchUrgent(new SendAnnouncementEmail($recipient->id));
+    }
+
+    /**
      * @param  iterable<AnnouncementRecipient>  $recipients
      */
     public function queueMany(iterable $recipients): int
@@ -73,9 +107,11 @@ class AnnouncementService
         $count = 0;
 
         foreach ($recipients as $recipient) {
-            $this->queue($recipient, $count * InvitationService::STAGGER_SECONDS);
+            $this->queue($recipient, InvitationService::delayFor($count));
             $count++;
         }
+
+        WebScheduler::refresh(); // there are emails to send now
 
         return $count;
     }

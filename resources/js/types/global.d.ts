@@ -18,6 +18,8 @@ declare module '@inertiajs/core' {
                 answered: boolean;
                 unread_announcements: number;
             } | null;
+            /** Hosting without cron: set for admins when the web scheduler is on. */
+            webScheduler: { ping_seconds: number } | null;
             [key: string]: unknown;
         };
     }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\WebScheduler;
 use Illuminate\Database\Eloquent\Model;
 
 class AppSetting extends Model
@@ -33,5 +34,8 @@ class AppSetting extends Model
     public static function set(string $key, mixed $value): void
     {
         static::query()->updateOrCreate(['key' => $key], ['value' => json_encode($value)]);
+
+        // Reminder settings may have changed: the web scheduler (no cron) recalculates when they are due.
+        WebScheduler::refresh();
     }
 }

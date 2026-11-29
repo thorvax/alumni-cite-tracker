@@ -60,7 +60,7 @@ class GraduateController extends Controller
 
         // "Email the survey link now" (ticked by default on Add Graduate).
         if ($request->boolean('send_invite') && $graduate->invitation !== null && filled($graduate->email)) {
-            $invitations->queue($graduate);
+            $invitations->send($graduate);
         }
 
         return to_route('graduates.show', $graduate);
@@ -99,7 +99,7 @@ class GraduateController extends Controller
             return back()->with('status', 'This graduate cannot be sent an update reminder (they need to have answered, with an email and a survey link).');
         }
 
-        $updates->queue($graduate);
+        $updates->send($graduate);
 
         return back()->with('status', 'Update reminder queued for this graduate.');
     }

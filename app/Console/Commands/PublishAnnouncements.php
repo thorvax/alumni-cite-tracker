@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Announcement;
 use App\Services\AnnouncementService;
 use Illuminate\Console\Command;
 
@@ -18,18 +17,13 @@ class PublishAnnouncements extends Command
 
     public function handle(AnnouncementService $announcements): int
     {
-        $due = Announcement::query()
-            ->where('status', 'scheduled')
-            ->where('publish_at', '<=', now())
-            ->orderBy('publish_at')
-            ->get();
+        $sent = $announcements->publishDue();
 
-        foreach ($due as $announcement) {
-            $emails = $announcements->publish($announcement);
-            $this->info("Sent \"{$announcement->title}\" (queued {$emails} email(s)).");
+        foreach ($sent as $item) {
+            $this->info("Sent \"{$item['title']}\" (queued {$item['emails']} email(s)).");
         }
 
-        if ($due->isEmpty()) {
+        if ($sent === []) {
             $this->info('No scheduled announcements are due.');
         }
 

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\LoginCodeMail;
 use App\Models\Graduate;
 use App\Models\GraduateLoginCode;
+use App\Support\WebScheduler;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 
@@ -35,7 +36,12 @@ class LoginCodeService
             'expires_at' => now()->addMinutes(GraduateLoginCode::EXPIRES_MINUTES),
         ]);
 
-        Mail::to((string) $graduate->email)->queue(new LoginCodeMail($graduate, $code, $purpose));
+        $mail = Mail::to((string) $graduate->email);
+        $message = new LoginCodeMail($graduate, $code, $purpose);
+
+        // The graduate is waiting for this code: without cron (web scheduler)
+        // it is sent right away instead of waiting in the queue.
+        WebScheduler::enabled() ? $mail->send($message) : $mail->queue($message);
     }
 
     /**

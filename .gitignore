@@ -15,6 +15,9 @@
 .env
 .env.backup
 .env.production
+# InfinityFree settings (database and Gmail passwords) and the built upload folder
+.env.infinityfree
+/deploy/infinityfree/dist
 .phpactor.json
 .phpunit.result.cache
 Homestead.json

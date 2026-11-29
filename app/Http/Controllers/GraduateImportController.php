@@ -210,7 +210,7 @@ class GraduateImportController extends Controller
     {
         abort_if($graduate->invitation === null || blank($graduate->email) || $graduate->survey_completed_at !== null, 422);
 
-        $this->invitations->queue($graduate);
+        $this->invitations->send($graduate);
 
         return back()->with('status', "Email queued for {$graduate->last_name}.");
     }
@@ -236,7 +236,7 @@ class GraduateImportController extends Controller
         ]);
 
         $graduate->forceFill(['email' => Str::lower($data['email'])])->save();
-        $this->invitations->queue($graduate);
+        $this->invitations->send($graduate);
 
         return back()->with('status', "Email queued for {$graduate->last_name}.");
     }

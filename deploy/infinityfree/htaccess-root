@@ -1,0 +1,13 @@
+# CITE Tracker on InfinityFree: htdocs\.htaccess
+# InfinityFree serves htdocs as the website, but Laravel's website folder is
+# "public". Send every request into public\ so only public files can be opened
+# (the .env, app code and vendor folders are never reachable from the browser).
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Never serve hidden files such as .env, even if the rule above is skipped.
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Jobs\SendUpdateReminder;
 use App\Models\AppSetting;
 use App\Models\Graduate;
+use App\Support\WebScheduler;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -148,9 +149,11 @@ class UpdateReminderService
         $count = 0;
 
         $group->each(function (Graduate $graduate) use (&$count) {
-            $this->queue($graduate, $count * InvitationService::STAGGER_SECONDS);
+            $this->queue($graduate, InvitationService::delayFor($count));
             $count++;
         });
+
+        WebScheduler::refresh(); // there are emails to send now
 
         return $count;
     }
@@ -175,5 +178,16 @@ class UpdateReminderService
         $graduate->invitation?->forceFill(['last_update_reminder_at' => now()])->save();
 
         SendUpdateReminder::dispatch($graduate->id)->delay(now()->addSeconds($delaySeconds));
+    }
+
+    /**
+     * Emails one graduate an update reminder (the button on Graduate Details).
+     * Without cron it goes out right away instead of waiting in the queue.
+     */
+    public function send(Graduate $graduate): void
+    {
+        $graduate->invitation?->forceFill(['last_update_reminder_at' => now()])->save();
+
+        WebScheduler::dispatchUrgent(new SendUpdateReminder($graduate->id));
     }
 }

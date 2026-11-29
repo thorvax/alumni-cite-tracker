@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Jobs\SendSurveyInvitation;
 use App\Models\AppSetting;
 use App\Models\Graduate;
+use App\Support\WebScheduler;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -13,11 +14,31 @@ class InvitationService
     /** Seconds between emails, so a large batch does not hit the mail provider's limits. */
     public const STAGGER_SECONDS = 2;
 
+    /**
+     * Delay of the Nth email in a batch. Without cron (web scheduler) there is
+     * no delay: the scheduler already sends small batches a few at a time.
+     */
+    public static function delayFor(int $position): int
+    {
+        return WebScheduler::enabled() ? 0 : $position * self::STAGGER_SECONDS;
+    }
+
     public function queue(Graduate $graduate, bool $reminder = false, int $delaySeconds = 0): void
     {
         $graduate->giveSurveyLink()->forceFill(['status' => 'queued', 'error' => null])->save();
 
         SendSurveyInvitation::dispatch($graduate->id, $reminder)->delay(now()->addSeconds($delaySeconds));
+    }
+
+    /**
+     * Emails one graduate's survey link (Add Graduate, Resend, a typed-in email).
+     * Without cron it goes out right away instead of waiting in the queue.
+     */
+    public function send(Graduate $graduate): void
+    {
+        $graduate->giveSurveyLink()->forceFill(['status' => 'queued', 'error' => null])->save();
+
+        WebScheduler::dispatchUrgent(new SendSurveyInvitation($graduate->id));
     }
 
     /**
@@ -28,9 +49,11 @@ class InvitationService
         $count = 0;
 
         foreach ($graduates as $graduate) {
-            $this->queue($graduate, $reminder, $count * self::STAGGER_SECONDS);
+            $this->queue($graduate, $reminder, self::delayFor($count));
             $count++;
         }
+
+        WebScheduler::refresh(); // there are emails to send now
 
         return $count;
     }

@@ -244,7 +244,7 @@ class AnnouncementController extends Controller
             422,
         );
 
-        $this->announcements->queue($recipient);
+        $this->announcements->send($recipient);
 
         return back()->with('status', 'Email queued for '.($graduate->last_name ?? $graduate->full_name).'.');
     }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\WebScheduler;
 use Carbon\CarbonImmutable;
 use Database\Factories\AnnouncementFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,6 +44,13 @@ class Announcement extends Model
     public const VISIBILITIES = ['public', 'selected'];
 
     public const STATUSES = ['draft', 'scheduled', 'sent'];
+
+    protected static function booted(): void
+    {
+        // A new or changed schedule: the web scheduler (no cron) recalculates when it is due.
+        static::saved(fn () => WebScheduler::refresh());
+        static::deleted(fn () => WebScheduler::refresh());
+    }
 
     protected $fillable = [
         'type',

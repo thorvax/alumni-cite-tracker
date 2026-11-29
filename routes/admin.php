@@ -11,10 +11,14 @@ use App\Http\Controllers\RemindersController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\WebSchedulerController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    // Hosting without cron: the admin panel's background ping runs due scheduled tasks.
+    Route::post('admin/web-scheduler/tick', WebSchedulerController::class)->name('web-scheduler.tick');
 
     // Bulk upload. Declared before the resource so "import" is not read as a graduate id.
     Route::controller(GraduateImportController::class)->prefix('graduates/import')->name('graduates.import')->group(function () {

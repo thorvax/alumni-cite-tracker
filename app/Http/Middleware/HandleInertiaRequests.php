@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Graduate;
+use App\Support\WebScheduler;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -50,6 +51,11 @@ class HandleInertiaRequests extends Middleware
             // A closure, so it is worked out after the page ran (opening an
             // announcement first marks it read, then the unread count is taken).
             'alumni' => fn () => $this->alumni($request),
+            // Hosting without cron: how often the admin panel pings the web
+            // scheduler (null = off, or not an admin).
+            'webScheduler' => WebScheduler::enabled() && $request->user('web') !== null
+                ? ['ping_seconds' => max(15, (int) config('cite.web_scheduler.ping_seconds'))]
+                : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
