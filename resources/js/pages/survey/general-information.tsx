@@ -8,9 +8,10 @@ import {
     SelectInput,
     TextInput,
 } from '@/components/survey/form-controls';
+import SurveyLocationFields from '@/components/survey/location-fields';
 import SurveyLayout, { SURVEY_FORM_ID } from '@/layouts/survey-layout';
 import { stepUrl, withDefaults } from '@/lib/survey';
-import { civilStatuses, regions } from '@/lib/survey-options';
+import { civilStatuses } from '@/lib/survey-options';
 
 type Data = {
     first_name: string;
@@ -198,65 +199,13 @@ export default function GeneralInformation({
 
                     <SectionHeading>Address</SectionHeading>
 
-                    <Field
-                        id="region"
-                        label="Select your region"
-                        required
-                        error={errors.region}
-                    >
-                        <SelectInput
-                            id="region"
-                            options={regions}
-                            value={data.region}
-                            onChange={(e) => setData('region', e.target.value)}
-                        />
-                    </Field>
-
-                    <Field
-                        id="province"
-                        label="Province"
-                        required
-                        error={errors.province}
-                    >
-                        <TextInput
-                            id="province"
-                            placeholder="e.g. Pangasinan"
-                            value={data.province}
-                            onChange={(e) =>
-                                setData('province', e.target.value)
-                            }
-                        />
-                    </Field>
-
-                    <Field
-                        id="city"
-                        label="City/Town"
-                        required
-                        error={errors.city}
-                    >
-                        <TextInput
-                            id="city"
-                            placeholder="e.g. Urdaneta City"
-                            value={data.city}
-                            onChange={(e) => setData('city', e.target.value)}
-                        />
-                    </Field>
-
-                    <Field
-                        id="barangay"
-                        label="Barangay"
-                        required
-                        error={errors.barangay}
-                    >
-                        <TextInput
-                            id="barangay"
-                            placeholder="e.g. Nancamaliran"
-                            value={data.barangay}
-                            onChange={(e) =>
-                                setData('barangay', e.target.value)
-                            }
-                        />
-                    </Field>
+                    <SurveyLocationFields
+                        value={data}
+                        onChange={(patch) =>
+                            setData((current) => ({ ...current, ...patch }))
+                        }
+                        errors={errors}
+                    />
 
                     <Field
                         id="house_no"

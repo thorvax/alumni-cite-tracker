@@ -119,6 +119,7 @@ class GraduateController extends Controller
                 'region' => $graduate->profile?->region,
                 'province' => $graduate->profile?->province,
                 'city' => $graduate->profile?->city,
+                'barangay' => $graduate->profile?->barangay,
                 'student_id' => $graduate->student_id,
                 'last_name' => $graduate->last_name,
                 'course' => $graduate->course?->name,

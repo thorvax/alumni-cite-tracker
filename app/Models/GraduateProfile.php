@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $region
  * @property string|null $province
  * @property string|null $city
+ * @property string|null $barangay
  */
 class GraduateProfile extends Model
 {
@@ -29,7 +30,7 @@ class GraduateProfile extends Model
     use HasFactory;
 
     /** The profile columns (also the names used by the forms). */
-    public const FIELDS = ['birth_date', 'gender', 'civil_status', 'contact_number', 'current_address', 'region', 'province', 'city'];
+    public const FIELDS = ['birth_date', 'gender', 'civil_status', 'contact_number', 'current_address', 'region', 'province', 'city', 'barangay'];
 
     protected $fillable = self::FIELDS;
 

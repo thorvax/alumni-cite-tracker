@@ -29,6 +29,7 @@ class GraduateProfileFactory extends Factory
             'region' => 'Region I (Ilocos Region)',
             'province' => 'Pangasinan',
             'city' => 'City of Urdaneta',
+            'barangay' => fake()->randomElement(['Anonas', 'Nancamaliran East', 'San Vicente', 'Poblacion']),
         ];
     }
 }

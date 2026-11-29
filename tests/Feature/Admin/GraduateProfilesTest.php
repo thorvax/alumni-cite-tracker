@@ -16,13 +16,15 @@ it('saves the personal details of a graduate added by hand in graduate_profiles'
         'region' => 'Region I (Ilocos Region)',
         'province' => 'Pangasinan',
         'city' => 'City of Urdaneta',
+        'barangay' => 'Anonas',
     ])->assertRedirect();
 
     $graduate = Graduate::sole();
 
     expect($graduate->profile?->gender)->toBe('Female')
         ->and($graduate->profile?->birth_date?->format('Y-m-d'))->toBe('2001-01-15')
-        ->and($graduate->profile?->city)->toBe('City of Urdaneta');
+        ->and($graduate->profile?->city)->toBe('City of Urdaneta')
+        ->and($graduate->profile?->barangay)->toBe('Anonas');
 });
 
 it('does not make an empty profile for someone without details', function () {

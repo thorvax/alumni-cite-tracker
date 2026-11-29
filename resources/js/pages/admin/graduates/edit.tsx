@@ -35,6 +35,7 @@ export default function EditGraduate({ graduate, hasLink }: Props) {
         region: graduate.region ?? '',
         province: graduate.province ?? '',
         city: graduate.city ?? '',
+        barangay: graduate.barangay ?? '',
         student_id: graduate.student_id ?? '',
         last_name: graduate.last_name ?? '',
         course: graduate.course ?? '',
