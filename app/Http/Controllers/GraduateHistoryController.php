@@ -74,11 +74,7 @@ class GraduateHistoryController extends Controller
      */
     private function sectionsFor(SurveyResponse $response): array
     {
-        // A temporary (never saved) graduate filled from that submission's answers.
-        $snapshot = (new Graduate)->forceFill(Graduate::attributesFromAnswers($response->data ?? []))
-            ->setRelation('surveyResponse', $response);
-
-        return GraduateSections::for($snapshot);
+        return GraduateSections::for(Graduate::snapshotOf($response));
     }
 
     /**

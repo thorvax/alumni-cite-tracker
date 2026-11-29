@@ -58,7 +58,7 @@ it('fills the logged-in graduate record when an employed person submits the surv
 
     expect($graduate->id)->toBe($this->graduate->id)
         ->and($graduate->full_name)->toBe('Juan Dela Cruz')
-        ->and($graduate->gender)->toBe('Male')
+        ->and($graduate->profile?->gender)->toBe('Male')
         ->and($graduate->employment_status)->toBe('Employed')
         ->and($graduate->year_graduated)->toBe(2023)
         ->and(SurveyResponse::count())->toBe(1);

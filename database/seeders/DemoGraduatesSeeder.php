@@ -22,7 +22,7 @@ class DemoGraduatesSeeder extends Seeder
     {
         $demo = ['is_demo' => true];
 
-        Graduate::factory()->count(50)->create($demo);
+        Graduate::factory()->count(50)->withProfile()->create($demo);
         Graduate::factory()->count(160)->invited()->withSurvey()->create($demo);
 
         // Uploaded with the optional Course and Year Graduated columns filled in.

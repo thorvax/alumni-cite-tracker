@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Course;
 use App\Models\Graduate;
+use App\Models\GraduateProfile;
 use App\Support\Import\StudentSheetValidator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -51,16 +52,27 @@ class GraduateRequest extends FormRequest
     }
 
     /**
-     * The checked form values as graduate columns: the course name becomes course_id.
+     * The checked form values for the graduates table: the course name becomes
+     * course_id, and the personal details are left for profileAttributes().
      *
      * @return array<string, mixed>
      */
     public function graduateAttributes(): array
     {
-        $data = $this->safe()->except(['send_invite', 'course']);
+        $data = $this->safe()->except(['send_invite', 'course', ...GraduateProfile::FIELDS]);
         $data['course_id'] = Course::idFor($this->validated('course'));
 
         return $data;
+    }
+
+    /**
+     * The checked personal and contact details, for graduate_profiles.
+     *
+     * @return array<string, mixed>
+     */
+    public function profileAttributes(): array
+    {
+        return $this->safe()->only(GraduateProfile::FIELDS);
     }
 
     /**

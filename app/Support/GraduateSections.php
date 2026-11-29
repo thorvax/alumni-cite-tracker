@@ -94,18 +94,20 @@ class GraduateSections
         $help = $survey['need-help'] ?? [];
         $referral = $survey['referral-submit'] ?? [];
 
+        $profile = $graduate->profile; // personal and contact details (null = none yet)
+
         return [
             self::section('personal', 'Personal Information', [
                 'Full Name' => $graduate->full_name,
-                'Date of Birth' => $graduate->birth_date?->format('F j, Y'),
-                'Gender' => $graduate->gender,
-                'Civil Status' => $graduate->civil_status,
+                'Date of Birth' => $profile?->birth_date?->format('F j, Y'),
+                'Gender' => $profile?->gender,
+                'Civil Status' => $profile?->civil_status,
                 'Email Address' => $graduate->email,
-                'Contact Number' => $graduate->contact_number,
-                'Current Address' => $graduate->current_address,
-                'Region' => $graduate->region,
-                'Province' => $graduate->province,
-                'City/Municipality' => $graduate->city,
+                'Contact Number' => $profile?->contact_number,
+                'Current Address' => $profile?->current_address,
+                'Region' => $profile?->region,
+                'Province' => $profile?->province,
+                'City/Municipality' => $profile?->city,
             ]),
 
             self::section('education', 'Educational Background', [
