@@ -110,7 +110,7 @@ class GraduateSections
             ]),
 
             self::section('education', 'Educational Background', [
-                'Course' => $graduate->course,
+                'Course' => $graduate->course?->name,
                 'Year Graduated' => $graduate->year_graduated,
                 'Professional Examination' => self::label($education, 'exam', self::EXAMS),
                 'Date Taken' => self::text($education, 'exam_date'),

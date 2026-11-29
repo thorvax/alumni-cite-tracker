@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Course;
 use App\Models\Graduate;
 use Illuminate\Database\Seeder;
 
@@ -27,7 +28,7 @@ class DemoGraduatesSeeder extends Seeder
         // Uploaded with the optional Course and Year Graduated columns filled in.
         Graduate::factory()->count(28)->notAnswered()
             ->state(fn () => [
-                'course' => fake()->randomElement(array_keys(Graduate::COURSE_CODES)),
+                'course_id' => fake()->randomElement(Course::list()->modelKeys()),
                 'year_graduated' => fake()->numberBetween(2019, 2023),
             ])
             ->create($demo);

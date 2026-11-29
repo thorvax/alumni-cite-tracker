@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\AppSetting;
+use App\Models\Course;
 use App\Models\Graduate;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -173,12 +174,12 @@ it('sends a page number past the end to the last page', function () {
 
 it('finds graduates by course code and filters by year and status', function () {
     Graduate::factory()->create([
-        'course' => 'Bachelor of Science in Information and Technology',
+        'course_id' => Course::idFor('Bachelor of Science in Information and Technology'),
         'year_graduated' => 2023,
         'employment_status' => 'Employed',
     ]);
     Graduate::factory()->create([
-        'course' => 'Bachelor of Library in Information Science',
+        'course_id' => Course::idFor('Bachelor of Library in Information Science'),
         'year_graduated' => 2023,
         'employment_status' => 'Employed',
     ]);
@@ -250,7 +251,7 @@ it('shows a graduate with all profile sections', function () {
 it('sends the details the printed record needs', function () {
     $graduate = Graduate::factory()->invited()->create([
         'student_id' => '20244012',
-        'course' => 'Bachelor of Science in Information and Technology',
+        'course_id' => Course::idFor('Bachelor of Science in Information and Technology'),
         'survey_completed_at' => '2026-03-01 10:00:00',
     ]);
 

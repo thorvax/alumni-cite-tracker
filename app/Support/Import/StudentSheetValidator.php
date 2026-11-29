@@ -2,7 +2,7 @@
 
 namespace App\Support\Import;
 
-use App\Models\Graduate;
+use App\Models\Course;
 
 /**
  * Checks the rows of an uploaded student sheet and says exactly which cell is wrong.
@@ -96,12 +96,6 @@ final class StudentSheetValidator
      */
     public static function course(string $value): ?string
     {
-        foreach (Graduate::COURSE_CODES as $name => $code) {
-            if (strcasecmp($value, $code) === 0 || strcasecmp($value, $name) === 0) {
-                return $name;
-            }
-        }
-
-        return null;
+        return Course::findByNameOrCode($value)?->name;
     }
 }

@@ -55,7 +55,7 @@ class GraduateController extends Controller
 
     public function store(GraduateRequest $request, InvitationService $invitations): RedirectResponse
     {
-        $graduate = Graduate::create($request->safe()->except('send_invite'));
+        $graduate = Graduate::create($request->graduateAttributes());
         $this->giveSurveyLink($graduate);
 
         // "Email the survey link now" (ticked by default on Add Graduate).
@@ -76,7 +76,7 @@ class GraduateController extends Controller
                 'year' => $graduate->year_graduated,
                 // For the printed record.
                 'student_id' => $graduate->student_id,
-                'course_name' => $graduate->course,
+                'course_name' => $graduate->course?->name,
                 'answered_at' => $graduate->survey_completed_at?->format('F j, Y'),
                 'updated_at' => $graduate->survey_updated_at?->format('F j, Y'),
             ],
@@ -121,7 +121,7 @@ class GraduateController extends Controller
                 'city' => $graduate->city,
                 'student_id' => $graduate->student_id,
                 'last_name' => $graduate->last_name,
-                'course' => $graduate->course,
+                'course' => $graduate->course?->name,
                 'year_graduated' => $graduate->year_graduated !== null ? (string) $graduate->year_graduated : null,
                 'employment_status' => $graduate->employment_status,
             ],
@@ -132,7 +132,7 @@ class GraduateController extends Controller
 
     public function update(GraduateRequest $request, Graduate $graduate): RedirectResponse
     {
-        $graduate->update($request->safe()->except('send_invite'));
+        $graduate->update($request->graduateAttributes());
         $this->giveSurveyLink($graduate);
 
         return to_route('graduates.show', $graduate);

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Course;
 use App\Models\Graduate;
 use App\Support\Import\StudentSheetValidator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -41,11 +42,25 @@ class GraduateRequest extends FormRequest
                 Rule::unique('graduates', 'student_id')->ignore($graduate instanceof Graduate ? $graduate->id : null),
             ],
             'last_name' => ['required', 'string', 'max:100'],
-            'course' => ['nullable', Rule::in(array_keys(Graduate::COURSE_CODES))],
+            // The form sends the full course name; it must be one of the courses table.
+            'course' => ['nullable', Rule::exists('courses', 'name')],
             'year_graduated' => ['nullable', 'integer', 'between:'.StudentSheetValidator::FIRST_YEAR.','.date('Y')],
             'employment_status' => ['nullable', Rule::in(Graduate::STATUSES)],
             'send_invite' => ['sometimes', 'boolean'],
         ];
+    }
+
+    /**
+     * The checked form values as graduate columns: the course name becomes course_id.
+     *
+     * @return array<string, mixed>
+     */
+    public function graduateAttributes(): array
+    {
+        $data = $this->safe()->except(['send_invite', 'course']);
+        $data['course_id'] = Course::idFor($this->validated('course'));
+
+        return $data;
     }
 
     /**

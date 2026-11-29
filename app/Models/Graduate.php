@@ -39,11 +39,8 @@ class Graduate extends Authenticatable
     /** Statuses that count as "employed" on the dashboard and reports. */
     public const EMPLOYED_STATUSES = ['Employed', 'Self-employed'];
 
-    public const COURSE_CODES = [
-        'Associate in Computer Technology' => 'ACT',
-        'Bachelor of Library in Information Science' => 'BLIS',
-        'Bachelor of Science in Information and Technology' => 'BSIT',
-    ];
+    /** The course is shown almost everywhere a graduate is, so it is always loaded with them. */
+    protected $with = ['course'];
 
     protected $fillable = [
         'student_id',
@@ -58,7 +55,7 @@ class Graduate extends Authenticatable
         'region',
         'province',
         'city',
-        'course',
+        'course_id',
         'year_graduated',
         'employment_status',
         'survey',
@@ -162,13 +159,18 @@ class Graduate extends Authenticatable
         return $this->hasMany(SurveyResponse::class);
     }
 
+    /**
+     * @return BelongsTo<Course, $this>
+     */
+    public function course(): BelongsTo
+    {
+        return $this->belongsTo(Course::class);
+    }
+
+    /** ACT, BLIS, BSIT, or null when the course is not known yet. */
     public function courseCode(): ?string
     {
-        if ($this->course === null) {
-            return null;
-        }
-
-        return self::COURSE_CODES[$this->course] ?? $this->course;
+        return $this->course?->code;
     }
 
     /**
@@ -282,18 +284,18 @@ class Graduate extends Authenticatable
 
         $like = '%'.$term.'%';
 
-        $courses = collect(self::COURSE_CODES)
-            ->filter(fn (string $code) => str_contains(strtolower($code), strtolower($term)))
-            ->keys()
-            ->all();
+        // Courses whose code or full name contains the search, e.g. "BSIT" or "Library".
+        $courses = Course::list()
+            ->filter(fn (Course $course) => str_contains(strtolower($course->code), strtolower($term))
+                || str_contains(strtolower($course->name), strtolower($term)))
+            ->modelKeys();
 
         return $query->where(function (Builder $q) use ($like, $courses) {
             $q->where('full_name', 'like', $like)
                 ->orWhere('student_id', 'like', $like)
-                ->orWhere('course', 'like', $like)
                 ->orWhere('employment_status', 'like', $like)
                 ->orWhere('year_graduated', 'like', $like)
-                ->orWhereIn('course', $courses);
+                ->orWhereIn('course_id', $courses);
         });
     }
 
@@ -358,7 +360,7 @@ class Graduate extends Authenticatable
             'region' => $general['region'] ?? null,
             'province' => $general['province'] ?? null,
             'city' => $general['city'] ?? null,
-            'course' => $education['course'] ?? null,
+            'course_id' => Course::idFor($education['course'] ?? null),
             'year_graduated' => $education['year_graduated'] ?? null,
             'employment_status' => self::statusFromSurvey($answers),
             'survey' => $answers,

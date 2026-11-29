@@ -2,6 +2,7 @@
 
 use App\Jobs\SendSurveyInvitation;
 use App\Mail\SurveyInvitationMail;
+use App\Models\Course;
 use App\Models\Graduate;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -102,10 +103,10 @@ it('imports the optional Course and Year Graduated columns', function () {
     $santos = Graduate::where('student_id', '20240002')->first();
     $reyes = Graduate::where('student_id', '20240003')->first();
 
-    expect($cruz->course)->toBe('Bachelor of Science in Information and Technology')
+    expect($cruz->course?->name)->toBe('Bachelor of Science in Information and Technology')
         ->and($cruz->year_graduated)->toBe(2024)
         ->and($santos->courseCode())->toBe('BLIS')
-        ->and($reyes->course)->toBeNull()
+        ->and($reyes->course_id)->toBeNull()
         ->and($reyes->year_graduated)->toBeNull();
 });
 
@@ -130,7 +131,7 @@ it('reports a wrong course or year by cell', function () {
 });
 
 it('fills survey step B with the uploaded course and year', function () {
-    loginGraduate(['course' => 'Associate in Computer Technology', 'year_graduated' => 2024]);
+    loginGraduate(['course_id' => Course::idFor('ACT'), 'year_graduated' => 2024]);
 
     $this->get('/survey/educational-background')
         ->assertInertia(fn (Assert $page) => $page
