@@ -1,25 +1,5 @@
 // Dropdown and checkbox lists used by the survey. Edit these to match your college.
 
-export const regions = [
-    'NCR - National Capital Region',
-    'CAR - Cordillera Administrative Region',
-    'Region I - Ilocos Region',
-    'Region II - Cagayan Valley',
-    'Region III - Central Luzon',
-    'Region IV-A - CALABARZON',
-    'MIMAROPA Region',
-    'Region V - Bicol Region',
-    'Region VI - Western Visayas',
-    'Region VII - Central Visayas',
-    'Region VIII - Eastern Visayas',
-    'Region IX - Zamboanga Peninsula',
-    'Region X - Northern Mindanao',
-    'Region XI - Davao Region',
-    'Region XII - SOCCSKSARGEN',
-    'Region XIII - Caraga',
-    'BARMM - Bangsamoro Autonomous Region',
-];
-
 export const civilStatuses = [
     'Single',
     'Married',

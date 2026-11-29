@@ -108,6 +108,7 @@ class GraduateSections
                 'Region' => $profile?->region,
                 'Province' => $profile?->province,
                 'City/Municipality' => $profile?->city,
+                'Barangay' => $profile?->barangay,
             ]),
 
             self::section('education', 'Educational Background', [

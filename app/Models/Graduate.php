@@ -415,9 +415,9 @@ class Graduate extends Authenticatable
             ->filter()
             ->implode(' ');
 
-        $address = collect([$general['house_no'] ?? null, $general['barangay'] ?? null, $general['city'] ?? null, $general['province'] ?? null])
-            ->filter()
-            ->implode(', ');
+        // Only the house/building/street part: barangay, city, province and
+        // region have their own columns (from the PSGC lists).
+        $address = trim((string) ($general['house_no'] ?? ''));
 
         return [
             'full_name' => $name,
@@ -431,6 +431,7 @@ class Graduate extends Authenticatable
             'region' => $general['region'] ?? null,
             'province' => $general['province'] ?? null,
             'city' => $general['city'] ?? null,
+            'barangay' => $general['barangay'] ?? null,
             'course_id' => Course::idFor($education['course'] ?? null),
             'year_graduated' => $education['year_graduated'] ?? null,
             'employment_status' => self::statusFromSurvey($answers),

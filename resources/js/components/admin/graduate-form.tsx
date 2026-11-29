@@ -15,6 +15,7 @@ export type GraduateData = {
     region: string;
     province: string;
     city: string;
+    barangay: string;
     // School records
     student_id: string;
     last_name: string;
@@ -36,6 +37,7 @@ export const emptyGraduate: GraduateData = {
     region: '',
     province: '',
     city: '',
+    barangay: '',
     student_id: '',
     last_name: '',
     course: '',
@@ -53,7 +55,7 @@ const employmentStatuses = [
     'Further Studies',
 ];
 
-/** Must match Graduate::COURSE_CODES. */
+/** Must match the courses table (code and name). */
 const courseCodes: Record<string, string> = {
     'Associate in Computer Technology': 'ACT',
     'Bachelor of Library in Information Science': 'BLIS',
@@ -189,7 +191,7 @@ export default function GraduateForm({
                 >
                     <AdInput
                         id="current_address"
-                        placeholder="Enter complete address"
+                        placeholder="House no., building, street (pick the barangay, city and province below)"
                         value={data.current_address}
                         onChange={(e) =>
                             onChange({ current_address: e.target.value })

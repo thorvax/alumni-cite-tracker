@@ -34,6 +34,7 @@ class GraduateRequest extends FormRequest
             'region' => ['required', 'string', 'max:150'],
             'province' => ['required', 'string', 'max:150'],
             'city' => ['required', 'string', 'max:150'],
+            'barangay' => ['nullable', 'string', 'max:150'],
 
             // School records. The Student ID identifies the graduate and gives them a
             // personal survey link; activation checks Student ID + Last Name, so both are required.
