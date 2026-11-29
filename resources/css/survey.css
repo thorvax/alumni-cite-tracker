@@ -1017,16 +1017,83 @@ a.sv-step {
     color: var(--sv-muted);
     text-decoration: underline;
 }
-.sv-landing-footer {
-    padding: 0 77px 24px;
-    font-size: 12px;
+/* ---------- landing page: hero + About / Contact footer ---------- */
+.sv-landing-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
 }
-.sv-landing-footer a {
-    color: var(--sv-hero-fg);
+.sv-landing-main .sv-hero {
+    flex: none;
+    min-height: 100vh; /* the hero still fills the first screen */
+}
+.sv-site-footer {
+    padding: 40px 77px 20px;
+    background: var(--sv-surface);
+    border-top: 1px solid var(--sv-line);
+    color: var(--sv-text);
+    font-size: 14px;
+    line-height: 1.6;
+}
+.sv-site-footer-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1.4fr 1fr;
+    gap: 40px;
+}
+.sv-site-footer section,
+.sv-site-footer nav {
+    scroll-margin-top: 24px; /* About / Contact links in the sidebar scroll here */
+}
+.sv-site-footer h2 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+.sv-site-footer p {
+    margin: 0 0 10px;
+    color: var(--sv-muted);
+}
+.sv-site-contact,
+.sv-site-links {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.sv-site-contact li {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+    color: var(--sv-muted);
+}
+.sv-site-contact svg {
+    flex: none;
+    margin-top: 3px;
+    color: var(--sv-text);
+}
+.sv-site-contact strong {
+    display: block;
+    color: var(--sv-text);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+.sv-site-links li + li {
+    margin-top: 8px;
+}
+.sv-site-footer a {
+    color: var(--sv-text);
     text-decoration: underline;
 }
+.sv-site-footer-bottom {
+    margin: 28px 0 0 !important;
+    padding-top: 16px;
+    border-top: 1px solid var(--sv-line);
+    font-size: 12px;
+}
 .sv-footer-link:focus-visible,
-.sv-landing-footer a:focus-visible,
+.sv-site-footer a:focus-visible,
 .sv-auth-footer a:focus-visible {
     outline: 2px solid var(--sv-text);
     outline-offset: 2px;
@@ -1055,9 +1122,18 @@ a.sv-step {
 .sv-policy address {
     font-style: normal;
 }
+@media (max-width: 1023px) {
+    .sv-site-footer-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
 @media (max-width: 767px) {
-    .sv-landing-footer {
-        padding: 0 24px 20px;
+    .sv-site-footer {
+        padding: 32px 16px 16px;
+    }
+    .sv-site-footer-grid {
+        grid-template-columns: 1fr;
+        gap: 28px;
     }
 }
 
