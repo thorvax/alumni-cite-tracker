@@ -9,12 +9,11 @@ use Illuminate\Support\Facades\Mail;
 beforeEach(function () {
     Mail::fake();
 
-    $this->graduate = Graduate::factory()->create([
+    $this->graduate = Graduate::factory()->invited(['token' => str_repeat('a', 48)])->create([
         'student_id' => '20244012',
         'last_name' => 'Dela Cruz',
         'full_name' => 'Juan Dela Cruz',
         'email' => 'juan@example.com',
-        'invite_token' => str_repeat('a', 48),
         'survey_completed_at' => null,
     ]);
 });

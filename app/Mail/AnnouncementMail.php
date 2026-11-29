@@ -26,6 +26,7 @@ class AnnouncementMail extends Mailable
     {
         $announcement = $this->announcement;
         $public = $announcement->visibility === 'public';
+        $token = $this->graduate->invitation?->token;
 
         return new Content(
             view: 'emails.announcement',
@@ -44,8 +45,8 @@ class AnnouncementMail extends Mailable
                 'link' => route($public ? 'announcements.show' : 'alumni.announcements.show', $announcement),
                 'needsLogin' => ! $public,
                 // Not activated yet: their personal link creates the account first.
-                'activateLink' => ! $public && ! $this->graduate->isActivated() && $this->graduate->invite_token !== null
-                    ? route('survey.invite', ['token' => $this->graduate->invite_token])
+                'activateLink' => ! $public && ! $this->graduate->isActivated() && $token !== null
+                    ? route('survey.invite', ['token' => $token])
                     : null,
             ],
         );

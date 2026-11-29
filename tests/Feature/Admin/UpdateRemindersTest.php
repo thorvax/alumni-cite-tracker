@@ -12,9 +12,9 @@ use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /** An uploaded graduate who answered the survey on the given date. */
-function answeredOn(DateTimeInterface $date, array $attributes = []): Graduate
+function answeredOn(DateTimeInterface $date, array $attributes = [], array $invitation = []): Graduate
 {
-    return Graduate::factory()->invited()->create($attributes + [
+    return Graduate::factory()->invited($invitation)->create($attributes + [
         'survey' => ['need-help' => ['help_needed' => 'Tips']],
         'survey_completed_at' => $date,
     ]);
@@ -28,10 +28,10 @@ it('finds alumni whose last answer is older than the chosen months', function ()
     $old = answeredOn(now()->subMonths(7));
     answeredOn(now()->subMonths(2)); // too recent
     answeredOn(now()->subYear(), ['survey_updated_at' => now()->subMonth()]); // updated recently
-    answeredOn(now()->subYear(), ['last_update_reminder_at' => now()->subMonth()]); // reminded recently
+    answeredOn(now()->subYear(), [], ['last_update_reminder_at' => now()->subMonth()]); // reminded recently
     answeredOn(now()->subYear(), ['email' => null]); // nobody to email
     answeredOn(now()->subYear(), ['is_demo' => true]); // fake demo address
-    Graduate::factory()->notAnswered()->create(['invite_sent_at' => now()->subYear()]); // never answered
+    Graduate::factory()->notAnswered(['sent_at' => now()->subYear()])->create(); // never answered
 
     expect((new UpdateReminderService)->due()->pluck('id')->all())->toBe([$old->id]);
 });
@@ -45,7 +45,7 @@ it('uses 12 months when the admin picks it', function () {
 });
 
 it('reminds again one period after the last reminder if they did not update', function () {
-    answeredOn(now()->subYears(2), ['last_update_reminder_at' => now()->subMonths(7)]);
+    answeredOn(now()->subYears(2), [], ['last_update_reminder_at' => now()->subMonths(7)]);
 
     expect((new UpdateReminderService)->due()->count())->toBe(1);
 });
@@ -58,7 +58,7 @@ it('queues each due reminder once and records the time', function () {
     $this->artisan('cite:send-reminders', ['--force' => true])->assertSuccessful();
 
     Queue::assertPushed(SendUpdateReminder::class, 1);
-    expect($graduate->fresh()->last_update_reminder_at)->not->toBeNull();
+    expect($graduate->fresh()->invitation->last_update_reminder_at)->not->toBeNull();
 });
 
 it('does nothing while update reminders are switched off', function () {
@@ -111,13 +111,13 @@ it('also gives the activation link to someone who never activated their account'
 
         return str_contains($html, route('alumni.login'))
             && str_contains($html, "Haven't activated your account yet?")
-            && str_contains($html, '/survey/start/'.$graduate->invite_token);
+            && str_contains($html, '/survey/start/'.$graduate->invitation->token);
     });
 });
 
 it('never sends survey reminders to demo graduates', function () {
     Queue::fake();
-    Graduate::factory()->notAnswered()->create(['is_demo' => true, 'invite_sent_at' => now()->subMonth()]);
+    Graduate::factory()->notAnswered(['sent_at' => now()->subMonth()])->create(['is_demo' => true]);
 
     $this->artisan('cite:send-reminders', ['--force' => true])->assertSuccessful();
 
@@ -181,7 +181,7 @@ it('sends one graduate an update reminder from Graduate Details', function () {
     Queue::assertPushed(SendUpdateReminder::class, fn (SendUpdateReminder $job) => $job->graduateId === $graduate->id);
 
     // Recorded, so the automatic schedule waits a full period.
-    expect($graduate->fresh()->last_update_reminder_at)->not->toBeNull()
+    expect($graduate->fresh()->invitation->last_update_reminder_at)->not->toBeNull()
         ->and((new UpdateReminderService)->due()->count())->toBe(0);
 });
 

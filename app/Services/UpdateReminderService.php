@@ -82,9 +82,9 @@ class UpdateReminderService
         $cutoff = now()->subMonths(self::months());
 
         return $this->audience(self::target(), self::staleMonths())
-            ->where(fn (Builder $q) => $q
+            ->whereHas('invitation', fn (Builder $invitation) => $invitation->where(fn (Builder $q) => $q
                 ->whereNull('last_update_reminder_at')
-                ->orWhere('last_update_reminder_at', '<=', $cutoff));
+                ->orWhere('last_update_reminder_at', '<=', $cutoff)));
     }
 
     /**
@@ -96,7 +96,7 @@ class UpdateReminderService
     {
         return Graduate::query()
             ->where('is_demo', false) // never email the fake demo addresses
-            ->whereNotNull('invite_token')
+            ->has('invitation')
             ->whereNotNull('survey_completed_at')
             ->withEmail();
     }
@@ -162,7 +162,7 @@ class UpdateReminderService
     {
         return ! $graduate->is_demo
             && $graduate->survey_completed_at !== null
-            && $graduate->invite_token !== null
+            && $graduate->invitation !== null
             && filled($graduate->email);
     }
 
@@ -172,7 +172,7 @@ class UpdateReminderService
      */
     public function queue(Graduate $graduate, int $delaySeconds = 0): void
     {
-        $graduate->forceFill(['last_update_reminder_at' => now()])->save();
+        $graduate->invitation?->forceFill(['last_update_reminder_at' => now()])->save();
 
         SendUpdateReminder::dispatch($graduate->id)->delay(now()->addSeconds($delaySeconds));
     }

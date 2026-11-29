@@ -23,7 +23,7 @@ it('does not accept survey answers from a guest', function () {
 it('keeps the email link public so people can activate their account', function () {
     $graduate = Graduate::factory()->invited()->create();
 
-    $this->get('/survey/start/'.$graduate->invite_token)->assertRedirect('/alumni/activate');
+    $this->get('/survey/start/'.$graduate->invitation->token)->assertRedirect('/alumni/activate');
 });
 
 it('returns to the survey after logging in', function () {

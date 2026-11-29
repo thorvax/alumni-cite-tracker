@@ -28,7 +28,7 @@ class SurveyInvitationMail extends Mailable
             text: 'emails.survey-invitation-text',
             with: [
                 'name' => $this->graduate->last_name ?? $this->graduate->full_name,
-                'link' => route('survey.invite', ['token' => $this->graduate->invite_token]),
+                'link' => route('survey.invite', ['token' => $this->graduate->giveSurveyLink()->token]),
                 'reminder' => $this->reminder,
             ],
         );

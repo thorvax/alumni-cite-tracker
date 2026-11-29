@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -17,14 +18,14 @@ use Illuminate\Support\Str;
  * separate from admins in the users table. password, activated_at and
  * privacy_consented_at are set with forceFill(), never mass assignment.
  *
+ * The personal survey link and its email/reminder tracking are in
+ * GraduateInvitation (see invitation()).
+ *
  * @property Carbon|null $birth_date
- * @property Carbon|null $invite_sent_at
- * @property Carbon|null $last_reminded_at
  * @property Carbon|null $survey_completed_at
  * @property CarbonImmutable|null $survey_updated_at
  * @property CarbonImmutable|null $activated_at
  * @property CarbonImmutable|null $privacy_consented_at
- * @property CarbonImmutable|null $last_update_reminder_at
  * @property string|null $password
  * @property array<string, array<string, mixed>>|null $survey Answers keyed by step slug.
  * @property list<string>|null $survey_changes Survey parts changed in the last update ([] = no changes, null = never updated).
@@ -39,8 +40,8 @@ class Graduate extends Authenticatable
     /** Statuses that count as "employed" on the dashboard and reports. */
     public const EMPLOYED_STATUSES = ['Employed', 'Self-employed'];
 
-    /** The course is shown almost everywhere a graduate is, so it is always loaded with them. */
-    protected $with = ['course'];
+    /** The course and invitation are used almost everywhere a graduate is, so they are always loaded with them. */
+    protected $with = ['course', 'invitation'];
 
     protected $fillable = [
         'student_id',
@@ -60,12 +61,6 @@ class Graduate extends Authenticatable
         'employment_status',
         'survey',
         'survey_response_id',
-        'invite_token',
-        'invite_status',
-        'invite_sent_at',
-        'invite_error',
-        'reminder_count',
-        'last_reminded_at',
         'survey_completed_at',
         'survey_updated_at',
         'survey_changes',
@@ -74,7 +69,6 @@ class Graduate extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
-        'invite_token',
     ];
 
     /**
@@ -85,17 +79,40 @@ class Graduate extends Authenticatable
         return [
             'birth_date' => 'date',
             'survey' => 'array',
-            'invite_sent_at' => 'datetime',
-            'last_reminded_at' => 'datetime',
             'survey_completed_at' => 'datetime',
             'survey_updated_at' => 'datetime',
             'activated_at' => 'datetime',
             'privacy_consented_at' => 'datetime',
             'password' => 'hashed',
             'is_demo' => 'boolean',
-            'last_update_reminder_at' => 'datetime',
             'survey_changes' => 'array',
         ];
+    }
+
+    /**
+     * The personal survey link and its email tracking (null = no link yet).
+     *
+     * @return HasOne<GraduateInvitation, $this>
+     */
+    public function invitation(): HasOne
+    {
+        return $this->hasOne(GraduateInvitation::class);
+    }
+
+    /**
+     * Gives the graduate a personal survey link if they do not have one yet
+     * (the same as a bulk upload). An existing link never changes.
+     */
+    public function giveSurveyLink(): GraduateInvitation
+    {
+        $invitation = $this->invitation ?? $this->invitation()->create([
+            'token' => GraduateInvitation::newToken(),
+            'status' => 'pending',
+        ]);
+
+        $this->setRelation('invitation', $invitation);
+
+        return $invitation;
     }
 
     /**
@@ -185,7 +202,7 @@ class Graduate extends Authenticatable
             'course' => $this->courseCode(),
             'year' => $this->year_graduated,
             // People who were invited but have not answered the survey yet.
-            'status' => $this->employment_status ?? ($this->invite_token !== null ? 'Awaiting survey' : null),
+            'status' => $this->employment_status ?? ($this->invitation !== null ? 'Awaiting survey' : null),
         ];
     }
 
@@ -203,9 +220,12 @@ class Graduate extends Authenticatable
         return match ($status) {
             'answered' => $query->whereNotNull('survey_completed_at'),
             'no_email' => $query->whereNull('survey_completed_at')->withoutEmail(),
+            // Brackets around the OR, so it stays inside this graduate's invitation.
             'pending' => $query->whereNull('survey_completed_at')->withEmail()
-                ->where(fn (Builder $q) => $q->whereNull('invite_status')->orWhereIn('invite_status', ['', 'pending'])),
-            default => $query->whereNull('survey_completed_at')->withEmail()->where('invite_status', $status),
+                ->whereHas('invitation', fn (Builder $q) => $q->where(fn (Builder $q) => $q
+                    ->whereNull('status')->orWhereIn('status', ['', 'pending']))),
+            default => $query->whereNull('survey_completed_at')->withEmail()
+                ->whereRelation('invitation', 'status', $status),
         };
     }
 
@@ -219,7 +239,7 @@ class Graduate extends Authenticatable
             return 'no_email';
         }
 
-        return $this->invite_status ?: 'pending';
+        return $this->invitation?->status ?: 'pending';
     }
 
     /**
@@ -233,9 +253,9 @@ class Graduate extends Authenticatable
             'last_name' => $this->last_name ?? $this->full_name,
             'email' => $this->email,
             'status' => $this->invitationStatus(),
-            'error' => $this->invite_error,
-            'sent_at' => $this->invite_sent_at?->format('M j, Y g:i A'),
-            'reminders' => $this->reminder_count,
+            'error' => $this->invitation?->error,
+            'sent_at' => $this->invitation?->sent_at?->format('M j, Y g:i A'),
+            'reminders' => $this->invitation->reminder_count ?? 0,
         ];
     }
 
@@ -247,7 +267,7 @@ class Graduate extends Authenticatable
      */
     public function scopeInvited(Builder $query): Builder
     {
-        return $query->whereNotNull('invite_token');
+        return $query->has('invitation');
     }
 
     /**

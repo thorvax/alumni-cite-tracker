@@ -4,8 +4,8 @@ namespace Database\Factories;
 
 use App\Models\Course;
 use App\Models\Graduate;
+use App\Models\GraduateInvitation;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Str;
 
 /**
  * @extends Factory<Graduate>
@@ -51,25 +51,23 @@ class GraduateFactory extends Factory
     }
 
     /**
-     * Uploaded through Bulk Upload (has a Student ID and a personal link) and emailed.
+     * Uploaded through Bulk Upload (has a personal link) and emailed.
+     *
+     * @param  array<string, mixed>  $invitation  Invitation columns to change, e.g. ['status' => 'failed'].
      */
-    public function invited(): static
+    public function invited(array $invitation = []): static
     {
-        return $this->state(fn () => [
-            'student_id' => fake()->unique()->numerify('19######'),
-            'last_name' => fake()->lastName(),
-            'invite_token' => Str::random(48),
-            'invite_status' => 'sent',
-            'invite_sent_at' => now()->subDays(fake()->numberBetween(1, 60)),
-        ]);
+        return $this->has(GraduateInvitation::factory()->state($invitation), 'invitation');
     }
 
     /**
      * Uploaded but has not answered yet: only Student ID, Last Name and Email are known.
+     *
+     * @param  array<string, mixed>  $invitation  Invitation columns to change, e.g. ['status' => 'failed'].
      */
-    public function notAnswered(): static
+    public function notAnswered(array $invitation = []): static
     {
-        return $this->invited()->state(fn (array $attributes) => [
+        return $this->invited($invitation)->state(fn (array $attributes) => [
             'full_name' => $attributes['last_name'],
             'course_id' => null,
             'year_graduated' => null,

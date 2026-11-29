@@ -19,15 +19,18 @@ function csvUpload(string $body): UploadedFile
     return UploadedFile::fake()->createWithContent('students.csv', $body);
 }
 
-function invitedGraduate(array $attributes = []): Graduate
+/** An uploaded graduate; $invitation changes their invitation (token, status, sent_at...). */
+function invitedGraduate(array $attributes = [], array $invitation = []): Graduate
 {
-    return Graduate::factory()->create($attributes + [
+    return Graduate::factory()->invited($invitation + [
+        'token' => str_repeat('a', 48),
+        'status' => 'sent',
+        'sent_at' => null,
+    ])->create($attributes + [
         'student_id' => '20240001',
         'last_name' => 'Cruz',
         'full_name' => 'Cruz',
         'email' => 'cruz@example.com',
-        'invite_token' => str_repeat('a', 48),
-        'invite_status' => 'sent',
         'employment_status' => null,
     ]);
 }
@@ -151,24 +154,24 @@ it('cancels a preview without saving', function () {
 
 it('sends the invitation email and marks it sent', function () {
     Mail::fake();
-    $graduate = invitedGraduate(['invite_status' => 'queued']);
+    $graduate = invitedGraduate([], ['status' => 'queued', 'sent_at' => null]);
 
     (new SendSurveyInvitation($graduate->id))->handle();
 
     Mail::assertSent(SurveyInvitationMail::class, fn ($mail) => $mail->hasTo('cruz@example.com'));
 
-    expect($graduate->fresh()->invite_status)->toBe('sent')
-        ->and($graduate->fresh()->invite_sent_at)->not->toBeNull();
+    expect($graduate->fresh()->invitation->status)->toBe('sent')
+        ->and($graduate->fresh()->invitation->sent_at)->not->toBeNull();
 });
 
 it('marks the email failed when sending throws', function () {
     Mail::shouldReceive('to->send')->andThrow(new RuntimeException('Mailbox unavailable'));
-    $graduate = invitedGraduate(['invite_status' => 'queued']);
+    $graduate = invitedGraduate([], ['status' => 'queued']);
 
     (new SendSurveyInvitation($graduate->id))->handle();
 
-    expect($graduate->fresh()->invite_status)->toBe('failed')
-        ->and($graduate->fresh()->invite_error)->toContain('Mailbox unavailable');
+    expect($graduate->fresh()->invitation->status)->toBe('failed')
+        ->and($graduate->fresh()->invitation->error)->toContain('Mailbox unavailable');
 });
 
 it('does not email someone who already answered', function () {
@@ -182,17 +185,17 @@ it('does not email someone who already answered', function () {
 
 it('resends one email', function () {
     Queue::fake();
-    $graduate = invitedGraduate(['invite_status' => 'failed']);
+    $graduate = invitedGraduate([], ['status' => 'failed']);
 
     $this->actingAs($this->admin)->post("/graduates/import/{$graduate->id}/resend")->assertRedirect();
 
     Queue::assertPushed(SendSurveyInvitation::class);
-    expect($graduate->fresh()->invite_status)->toBe('queued');
+    expect($graduate->fresh()->invitation->status)->toBe('queued');
 });
 
 it('saves an email for someone without one and queues it', function () {
     Queue::fake();
-    $graduate = invitedGraduate(['email' => null, 'invite_status' => 'pending']);
+    $graduate = invitedGraduate(['email' => null], ['status' => 'pending']);
 
     $this->actingAs($this->admin)
         ->patch("/graduates/import/{$graduate->id}/email", ['email' => 'New@Example.com'])
@@ -212,8 +215,8 @@ it('rejects a bad email for someone without one', function () {
 
 it('sends all typed emails at once and ignores blank rows', function () {
     Queue::fake();
-    $one = invitedGraduate(['student_id' => '20240001', 'invite_token' => str_repeat('a', 48), 'email' => null]);
-    $two = invitedGraduate(['student_id' => '20240002', 'invite_token' => str_repeat('b', 48), 'email' => null]);
+    $one = invitedGraduate(['student_id' => '20240001', 'email' => null], ['token' => str_repeat('a', 48)]);
+    $two = invitedGraduate(['student_id' => '20240002', 'email' => null], ['token' => str_repeat('b', 48)]);
 
     $this->actingAs($this->admin)
         ->post('/graduates/import/emails', ['emails' => [$one->id => 'one@example.com', $two->id => '']])
@@ -226,8 +229,8 @@ it('sends all typed emails at once and ignores blank rows', function () {
 
 it('sends reminders manually only to people who have not answered', function () {
     Queue::fake();
-    invitedGraduate(['student_id' => '20240001', 'invite_token' => str_repeat('a', 48)]);
-    invitedGraduate(['student_id' => '20240002', 'invite_token' => str_repeat('b', 48), 'survey_completed_at' => now()]);
+    invitedGraduate(['student_id' => '20240001'], ['token' => str_repeat('a', 48)]);
+    invitedGraduate(['student_id' => '20240002', 'survey_completed_at' => now()], ['token' => str_repeat('b', 48)]);
 
     $this->actingAs($this->admin)->post('/graduates/import/remind')->assertRedirect();
 
@@ -241,7 +244,7 @@ it('saves the reminder schedule and the command respects it', function () {
         ->patch('/graduates/import/schedule', ['enabled' => true, 'interval_days' => 3, 'max' => 2, 'hour' => 8])
         ->assertRedirect();
 
-    invitedGraduate(['invite_sent_at' => now()->subDays(4)]);
+    invitedGraduate([], ['sent_at' => now()->subDays(4)]);
 
     $this->artisan('cite:send-reminders', ['--force' => true])->assertSuccessful();
 
@@ -250,7 +253,7 @@ it('saves the reminder schedule and the command respects it', function () {
 
 it('does not remind people sooner than the interval', function () {
     Queue::fake();
-    invitedGraduate(['invite_sent_at' => now()->subDay()]);
+    invitedGraduate([], ['sent_at' => now()->subDay()]);
 
     $this->artisan('cite:send-reminders', ['--force' => true])->assertSuccessful();
 
@@ -261,7 +264,7 @@ it('prefills the survey for a logged-in graduate and updates the same record on 
     $graduate = invitedGraduate();
 
     // The personal link now starts account activation (see tests/Feature/Alumni).
-    $this->get('/survey/start/'.$graduate->invite_token)->assertRedirect('/alumni/activate');
+    $this->get('/survey/start/'.$graduate->invitation->token)->assertRedirect('/alumni/activate');
 
     $this->actingAs($graduate, 'graduate')
         ->withSession(['survey.consented_at' => now()->toIso8601String()]) // agreed on the letter page

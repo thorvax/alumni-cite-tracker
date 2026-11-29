@@ -53,7 +53,7 @@ class GraduateUpdatesController extends Controller
                     'year' => $graduate->year_graduated,
                     'answered' => $graduate->survey_completed_at?->format('M j, Y'),
                     'updated' => $graduate->survey_updated_at?->format('M j, Y'),
-                    'reminded' => $graduate->last_update_reminder_at?->format('M j, Y'),
+                    'reminded' => $graduate->invitation?->last_update_reminder_at?->format('M j, Y'),
                     'status' => $last !== null && $last->greaterThan($cutoff) ? 'up_to_date' : 'needs_update',
                     // null = never updated (or updated before changes were recorded); [] = no changes.
                     'changes' => $graduate->survey_updated_at !== null ? $graduate->survey_changes : null,

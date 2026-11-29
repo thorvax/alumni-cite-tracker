@@ -116,7 +116,7 @@ it('counts time to land the first job in survey order with Other grouped', funct
 
 it('builds the survey progress funnel for uploaded graduates', function () {
     Graduate::factory()->count(3)->notAnswered()->create();
-    Graduate::factory()->notAnswered()->create(['email' => null, 'invite_sent_at' => null]);
+    Graduate::factory()->notAnswered(['sent_at' => null])->create(['email' => null]);
     Graduate::factory()->count(2)->invited()->withSurvey()->create(['course_id' => Course::idFor(BSIT), 'year_graduated' => 2023]);
     Graduate::factory()->create(); // added by hand, not uploaded
 

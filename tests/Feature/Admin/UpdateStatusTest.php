@@ -14,9 +14,9 @@ beforeEach(function () {
 });
 
 /** An uploaded graduate who answered, with chosen dates/changes. */
-function respondentOn(DateTimeInterface $answered, array $attributes = []): Graduate
+function respondentOn(DateTimeInterface $answered, array $attributes = [], array $invitation = []): Graduate
 {
-    return Graduate::factory()->invited()->create($attributes + [
+    return Graduate::factory()->invited($invitation)->create($attributes + [
         'survey' => ['need-help' => ['help_needed' => 'Tips']],
         'survey_completed_at' => $answered,
     ]);
@@ -92,8 +92,8 @@ it('uses the chosen 3, 6, 9 or 12 months for "not updated", apart from how often
 it('does not remind again within the "remind every" period', function () {
     AppSetting::set('update_reminder_target', 'all');
     AppSetting::set('update_reminder_months', 3);
-    respondentOn(now()->subYear(), ['last_update_reminder_at' => now()->subMonths(2)]);
-    $due = respondentOn(now()->subYear(), ['last_update_reminder_at' => now()->subMonths(4)]);
+    respondentOn(now()->subYear(), [], ['last_update_reminder_at' => now()->subMonths(2)]);
+    $due = respondentOn(now()->subYear(), [], ['last_update_reminder_at' => now()->subMonths(4)]);
 
     expect((new UpdateReminderService)->due()->pluck('id')->all())->toBe([$due->id]);
 });

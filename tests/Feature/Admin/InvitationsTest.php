@@ -9,11 +9,11 @@ beforeEach(function () {
 });
 
 it('counts each email status with the same rules as the status badges', function () {
-    Graduate::factory()->count(2)->notAnswered()->create(['invite_status' => 'sent']);
-    Graduate::factory()->notAnswered()->create(['invite_status' => 'failed']);
-    Graduate::factory()->notAnswered()->create(['invite_status' => 'queued']);
-    Graduate::factory()->notAnswered()->create(['invite_status' => 'pending', 'invite_sent_at' => null]);
-    Graduate::factory()->notAnswered()->create(['invite_status' => null, 'invite_sent_at' => null]); // pending too
+    Graduate::factory()->count(2)->notAnswered(['status' => 'sent'])->create();
+    Graduate::factory()->notAnswered(['status' => 'failed'])->create();
+    Graduate::factory()->notAnswered(['status' => 'queued'])->create();
+    Graduate::factory()->notAnswered(['status' => 'pending', 'sent_at' => null])->create();
+    Graduate::factory()->notAnswered(['status' => null, 'sent_at' => null])->create(); // pending too
     Graduate::factory()->notAnswered()->create(['email' => null]); // no email
     Graduate::factory()->invited()->create(['survey_completed_at' => now()]); // answered
     Graduate::factory()->create(); // added by hand without a link: not listed
@@ -39,8 +39,8 @@ it('counts each email status with the same rules as the status badges', function
 });
 
 it('pages the email status list and keeps the status filter', function () {
-    Graduate::factory()->count(12)->notAnswered()->create(['invite_status' => 'sent']);
-    Graduate::factory()->count(3)->notAnswered()->create(['invite_status' => 'failed']);
+    Graduate::factory()->count(12)->notAnswered(['status' => 'sent'])->create();
+    Graduate::factory()->count(3)->notAnswered(['status' => 'failed'])->create();
 
     $this->actingAs($this->admin)
         ->get('/graduates/invitations?per_page=5&page=3')
@@ -61,7 +61,7 @@ it('pages the email status list and keeps the status filter', function () {
 
 it('pages the No email list separately', function () {
     Graduate::factory()->count(7)->notAnswered()->create(['email' => null]);
-    Graduate::factory()->count(3)->notAnswered()->create(['invite_status' => 'sent']);
+    Graduate::factory()->count(3)->notAnswered(['status' => 'sent'])->create();
 
     $this->actingAs($this->admin)
         ->get('/graduates/invitations?per_page=5&no_email_page=2')
@@ -74,7 +74,7 @@ it('pages the No email list separately', function () {
 });
 
 it('sends a page number past the end to the last page', function () {
-    Graduate::factory()->count(6)->notAnswered()->create(['invite_status' => 'sent']);
+    Graduate::factory()->count(6)->notAnswered(['status' => 'sent'])->create();
 
     $this->actingAs($this->admin)
         ->get('/graduates/invitations?per_page=5&page=9')
@@ -82,7 +82,7 @@ it('sends a page number past the end to the last page', function () {
 });
 
 it('falls back to 10 per page for a size that is not offered', function () {
-    Graduate::factory()->count(12)->notAnswered()->create(['invite_status' => 'sent']);
+    Graduate::factory()->count(12)->notAnswered(['status' => 'sent'])->create();
 
     $this->actingAs($this->admin)
         ->get('/graduates/invitations?per_page=1000')
