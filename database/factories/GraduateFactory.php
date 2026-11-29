@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Models\Course;
 use App\Models\Graduate;
 use App\Models\GraduateInvitation;
+use App\Models\GraduateProfile;
 use App\Models\SurveyResponse;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -36,15 +37,7 @@ class GraduateFactory extends Factory
             'student_id' => fake()->unique()->numerify('20######'),
             'last_name' => $lastName,
             'full_name' => fake()->firstName().' '.$lastName,
-            'birth_date' => fake()->dateTimeBetween('-30 years', '-21 years')->format('Y-m-d'),
-            'gender' => fake()->randomElement(['Male', 'Female']),
-            'civil_status' => fake()->randomElement(['Single', 'Single', 'Married']),
             'email' => fake()->unique()->safeEmail(),
-            'contact_number' => '09'.fake()->numerify('#########'),
-            'current_address' => 'Urdaneta City, Pangasinan',
-            'region' => 'Region I (Ilocos Region)',
-            'province' => 'Pangasinan',
-            'city' => 'City of Urdaneta',
             'course_id' => fake()->randomElement(Course::list()->modelKeys()),
             'year_graduated' => fake()->numberBetween(2019, 2023),
             'employment_status' => $status,
@@ -73,24 +66,29 @@ class GraduateFactory extends Factory
             'course_id' => null,
             'year_graduated' => null,
             'employment_status' => null,
-            'birth_date' => null,
-            'gender' => null,
-            'civil_status' => null,
-            'contact_number' => null,
-            'current_address' => null,
-            'region' => null,
-            'province' => null,
-            'city' => null,
         ]);
     }
 
     /**
+     * Has personal and contact details (graduate_profiles), like someone added
+     * with the Add Graduate form or who answered the survey.
+     *
+     * @param  array<string, mixed>  $profile  Profile columns to change, e.g. ['gender' => 'Female'].
+     */
+    public function withProfile(array $profile = []): static
+    {
+        return $this->has(GraduateProfile::factory()->state($profile), 'profile');
+    }
+
+    /**
      * Completed the survey: realistic answers that match the graduate's course,
-     * year and employment status. Keys and values are the ones SurveyController accepts.
+     * year and employment status, plus personal details. Keys and values are
+     * the ones SurveyController accepts.
      */
     public function withSurvey(): static
     {
-        return $this->state(fn () => ['survey_completed_at' => now()->subDays(fake()->numberBetween(0, 90))])
+        return $this->withProfile()
+            ->state(fn () => ['survey_completed_at' => now()->subDays(fake()->numberBetween(0, 90))])
             ->afterCreating(fn (Graduate $graduate) => self::saveAnswers($graduate, self::surveyAnswers(
                 (string) $graduate->employment_status,
                 (string) $graduate->course?->name,

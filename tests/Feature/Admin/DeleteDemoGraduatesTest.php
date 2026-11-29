@@ -1,6 +1,9 @@
 <?php
 
 use App\Models\Graduate;
+use App\Models\GraduateInvitation;
+use App\Models\GraduateProfile;
+use App\Models\SurveyResponse;
 use Database\Seeders\DemoGraduatesSeeder;
 
 it('marks seeded graduates as demo data', function () {
@@ -20,6 +23,17 @@ it('deletes only the demo graduates', function () {
         ->assertSuccessful();
 
     expect(Graduate::pluck('id')->all())->toBe([$real->id]);
+});
+
+it('also deletes the demo answers, profiles and invitations, but keeps the real ones', function () {
+    Graduate::factory()->count(2)->invited()->withSurvey()->create(['is_demo' => true]);
+    $real = Graduate::factory()->invited()->withSurvey()->create();
+
+    $this->artisan('cite:delete-demo --force')->assertSuccessful();
+
+    expect(SurveyResponse::pluck('graduate_id')->all())->toBe([$real->id])
+        ->and(GraduateProfile::pluck('graduate_id')->all())->toBe([$real->id])
+        ->and(GraduateInvitation::pluck('graduate_id')->all())->toBe([$real->id]);
 });
 
 it('deletes nothing when the answer is no', function () {

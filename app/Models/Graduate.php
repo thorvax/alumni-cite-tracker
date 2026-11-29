@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -20,9 +21,9 @@ use Illuminate\Support\Str;
  *
  * The personal survey link and its email/reminder tracking are in
  * GraduateInvitation (see invitation()). The survey answers are in the
- * latest SurveyResponse (survey_response_id, see surveyAnswers()).
+ * latest SurveyResponse (survey_response_id, see surveyAnswers()). Personal and
+ * contact details are in GraduateProfile (see profile()).
  *
- * @property Carbon|null $birth_date
  * @property Carbon|null $survey_completed_at
  * @property CarbonImmutable|null $survey_updated_at
  * @property CarbonImmutable|null $activated_at
@@ -46,15 +47,7 @@ class Graduate extends Authenticatable
         'student_id',
         'full_name',
         'last_name',
-        'birth_date',
-        'gender',
-        'civil_status',
         'email',
-        'contact_number',
-        'current_address',
-        'region',
-        'province',
-        'city',
         'course_id',
         'year_graduated',
         'employment_status',
@@ -74,7 +67,6 @@ class Graduate extends Authenticatable
     protected function casts(): array
     {
         return [
-            'birth_date' => 'date',
             'survey_completed_at' => 'datetime',
             'survey_updated_at' => 'datetime',
             'activated_at' => 'datetime',
@@ -82,6 +74,36 @@ class Graduate extends Authenticatable
             'password' => 'hashed',
             'is_demo' => 'boolean',
         ];
+    }
+
+    /**
+     * Personal and contact details (null = none yet, e.g. uploaded and not answered).
+     *
+     * @return HasOne<GraduateProfile, $this>
+     */
+    public function profile(): HasOne
+    {
+        return $this->hasOne(GraduateProfile::class);
+    }
+
+    /**
+     * Saves personal and contact details (keys from GraduateProfile::FIELDS).
+     * A profile row is only made when there is at least one detail to keep.
+     *
+     * @param  array<string, mixed>  $fields
+     */
+    public function saveProfile(array $fields): void
+    {
+        $fields = Arr::only($fields, GraduateProfile::FIELDS);
+
+        if ($this->profile === null && array_filter($fields, fn ($value) => filled($value)) === []) {
+            return;
+        }
+
+        $profile = $this->profile ?? $this->profile()->make();
+        $profile->fill($fields)->save();
+
+        $this->setRelation('profile', $profile);
     }
 
     /**
@@ -333,7 +355,9 @@ class Graduate extends Authenticatable
      */
     public static function fromSurvey(array $answers, SurveyResponse $response, ?self $existing = null): self
     {
-        $attributes = self::attributesFromAnswers($answers) + [
+        $fromAnswers = self::attributesFromAnswers($answers);
+        $profile = Arr::only($fromAnswers, GraduateProfile::FIELDS); // saved in graduate_profiles
+        $attributes = Arr::except($fromAnswers, GraduateProfile::FIELDS) + [
             'survey_response_id' => $response->id,
             'survey_completed_at' => now(),
         ];
@@ -349,12 +373,30 @@ class Graduate extends Authenticatable
             }
 
             $existing->update($attributes);
+            $existing->saveProfile($profile);
             $existing->setRelation('surveyResponse', $response); // the new latest one
 
             return $existing;
         }
 
-        return self::create($attributes);
+        $graduate = self::create($attributes);
+        $graduate->saveProfile($profile);
+
+        return $graduate;
+    }
+
+    /**
+     * A temporary (never saved) graduate filled from one submission's answers,
+     * to show an older version in the update history.
+     */
+    public static function snapshotOf(SurveyResponse $response): self
+    {
+        $fromAnswers = self::attributesFromAnswers($response->data ?? []);
+
+        return (new self)
+            ->forceFill(Arr::except($fromAnswers, GraduateProfile::FIELDS))
+            ->setRelation('profile', new GraduateProfile(Arr::only($fromAnswers, GraduateProfile::FIELDS)))
+            ->setRelation('surveyResponse', $response);
     }
 
     /**

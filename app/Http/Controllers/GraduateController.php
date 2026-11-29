@@ -55,6 +55,7 @@ class GraduateController extends Controller
     public function store(GraduateRequest $request, InvitationService $invitations): RedirectResponse
     {
         $graduate = Graduate::create($request->graduateAttributes());
+        $graduate->saveProfile($request->profileAttributes());
         $this->giveSurveyLink($graduate);
 
         // "Email the survey link now" (ticked by default on Add Graduate).
@@ -109,15 +110,15 @@ class GraduateController extends Controller
             'graduate' => [
                 'id' => $graduate->id,
                 'full_name' => $graduate->full_name,
-                'birth_date' => $graduate->birth_date?->format('Y-m-d'),
-                'gender' => $graduate->gender,
-                'civil_status' => $graduate->civil_status,
+                'birth_date' => $graduate->profile?->birth_date?->format('Y-m-d'),
+                'gender' => $graduate->profile?->gender,
+                'civil_status' => $graduate->profile?->civil_status,
                 'email' => $graduate->email,
-                'contact_number' => $graduate->contact_number,
-                'current_address' => $graduate->current_address,
-                'region' => $graduate->region,
-                'province' => $graduate->province,
-                'city' => $graduate->city,
+                'contact_number' => $graduate->profile?->contact_number,
+                'current_address' => $graduate->profile?->current_address,
+                'region' => $graduate->profile?->region,
+                'province' => $graduate->profile?->province,
+                'city' => $graduate->profile?->city,
                 'student_id' => $graduate->student_id,
                 'last_name' => $graduate->last_name,
                 'course' => $graduate->course?->name,
@@ -132,6 +133,7 @@ class GraduateController extends Controller
     public function update(GraduateRequest $request, Graduate $graduate): RedirectResponse
     {
         $graduate->update($request->graduateAttributes());
+        $graduate->saveProfile($request->profileAttributes());
         $this->giveSurveyLink($graduate);
 
         return to_route('graduates.show', $graduate);
