@@ -16,10 +16,13 @@ beforeEach(function () {
 /** An uploaded graduate who answered, with chosen dates/changes. */
 function respondentOn(DateTimeInterface $answered, array $attributes = [], array $invitation = []): Graduate
 {
-    return Graduate::factory()->invited($invitation)->create($attributes + [
-        'survey' => ['need-help' => ['help_needed' => 'Tips']],
-        'survey_completed_at' => $answered,
-    ]);
+    // survey_changes is saved on the survey response, not on the graduate.
+    $changes = $attributes['survey_changes'] ?? null;
+    unset($attributes['survey_changes']);
+
+    return Graduate::factory()->invited($invitation)
+        ->withAnswers(['need-help' => ['help_needed' => 'Tips']], $changes)
+        ->create($attributes + ['survey_completed_at' => $answered]);
 }
 
 it('finds which survey parts changed, ignoring things that are not real changes', function () {
@@ -45,17 +48,17 @@ it('records the changed parts when a graduate updates, and nothing on the first 
     $answers = surveyAnswers(['employed' => 'no', 'not_employed_reasons' => ['did_not_look']]);
 
     $this->withSession(['survey' => $answers])->post('/survey/referral-submit', ['classmates' => null, 'certify' => true]);
-    expect($graduate->fresh()->survey_changes)->toBeNull();
+    expect($graduate->fresh()->surveyResponse->changes)->toBeNull();
 
     // Updates: found a job.
     $answers['employment-data'] = ['employed' => 'yes', 'employment_status' => 'regular', 'first_job' => 'yes'];
     $answers['first-current-job'] = ['first_related' => 'yes'];
     $this->withSession(['survey' => $answers])->post('/survey/referral-submit', ['classmates' => null, 'certify' => true]);
-    expect($graduate->fresh()->survey_changes)->toBe(['Employment Data', 'First / Current Job']);
+    expect($graduate->fresh()->surveyResponse->changes)->toBe(['Employment Data', 'First / Current Job']);
 
     // Updates again without changing anything.
     $this->withSession(['survey' => $answers])->post('/survey/referral-submit', ['classmates' => null, 'certify' => true]);
-    expect($graduate->fresh()->survey_changes)->toBe([]);
+    expect($graduate->fresh()->surveyResponse->changes)->toBe([]);
 });
 
 it('reminds only alumni who have not updated, or everyone who answered', function () {

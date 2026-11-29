@@ -14,10 +14,11 @@ use Inertia\Testing\AssertableInertia as Assert;
 /** An uploaded graduate who answered the survey on the given date. */
 function answeredOn(DateTimeInterface $date, array $attributes = [], array $invitation = []): Graduate
 {
-    return Graduate::factory()->invited($invitation)->create($attributes + [
-        'survey' => ['need-help' => ['help_needed' => 'Tips']],
-        'survey_completed_at' => $date,
-    ]);
+    return Graduate::factory()->invited($invitation)
+        ->withAnswers(['need-help' => ['help_needed' => 'Tips']])
+        ->create($attributes + [
+            'survey_completed_at' => $date,
+        ]);
 }
 
 beforeEach(function () {

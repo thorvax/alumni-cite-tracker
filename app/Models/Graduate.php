@@ -19,7 +19,8 @@ use Illuminate\Support\Str;
  * privacy_consented_at are set with forceFill(), never mass assignment.
  *
  * The personal survey link and its email/reminder tracking are in
- * GraduateInvitation (see invitation()).
+ * GraduateInvitation (see invitation()). The survey answers are in the
+ * latest SurveyResponse (survey_response_id, see surveyAnswers()).
  *
  * @property Carbon|null $birth_date
  * @property Carbon|null $survey_completed_at
@@ -27,8 +28,6 @@ use Illuminate\Support\Str;
  * @property CarbonImmutable|null $activated_at
  * @property CarbonImmutable|null $privacy_consented_at
  * @property string|null $password
- * @property array<string, array<string, mixed>>|null $survey Answers keyed by step slug.
- * @property list<string>|null $survey_changes Survey parts changed in the last update ([] = no changes, null = never updated).
  */
 class Graduate extends Authenticatable
 {
@@ -59,11 +58,9 @@ class Graduate extends Authenticatable
         'course_id',
         'year_graduated',
         'employment_status',
-        'survey',
         'survey_response_id',
         'survey_completed_at',
         'survey_updated_at',
-        'survey_changes',
     ];
 
     protected $hidden = [
@@ -78,14 +75,12 @@ class Graduate extends Authenticatable
     {
         return [
             'birth_date' => 'date',
-            'survey' => 'array',
             'survey_completed_at' => 'datetime',
             'survey_updated_at' => 'datetime',
             'activated_at' => 'datetime',
             'privacy_consented_at' => 'datetime',
             'password' => 'hashed',
             'is_demo' => 'boolean',
-            'survey_changes' => 'array',
         ];
     }
 
@@ -159,11 +154,23 @@ class Graduate extends Authenticatable
     }
 
     /**
+     * The latest survey submission (null = has not answered).
+     *
      * @return BelongsTo<SurveyResponse, $this>
      */
     public function surveyResponse(): BelongsTo
     {
         return $this->belongsTo(SurveyResponse::class);
+    }
+
+    /**
+     * The latest survey answers, keyed by step slug ([] = has not answered).
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function surveyAnswers(): array
+    {
+        return $this->surveyResponse->data ?? [];
     }
 
     /**
@@ -332,15 +339,17 @@ class Graduate extends Authenticatable
         ];
 
         // A logged-in graduate updates the record the upload created. When they
-        // answered before, keep the first date and record this as an update.
+        // answered before, keep the first date and record this as an update
+        // (which parts changed is saved on the new response).
         if ($existing !== null) {
             if ($existing->survey_completed_at !== null) {
                 $attributes['survey_completed_at'] = $existing->survey_completed_at;
                 $attributes['survey_updated_at'] = now();
-                $attributes['survey_changes'] = self::changedParts((array) $existing->survey, $answers);
+                $response->update(['changes' => self::changedParts($existing->surveyAnswers(), $answers)]);
             }
 
             $existing->update($attributes);
+            $existing->setRelation('surveyResponse', $response); // the new latest one
 
             return $existing;
         }
@@ -383,7 +392,6 @@ class Graduate extends Authenticatable
             'course_id' => Course::idFor($education['course'] ?? null),
             'year_graduated' => $education['year_graduated'] ?? null,
             'employment_status' => self::statusFromSurvey($answers),
-            'survey' => $answers,
         ];
     }
 

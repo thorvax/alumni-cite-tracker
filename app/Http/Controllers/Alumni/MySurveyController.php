@@ -27,7 +27,7 @@ class MySurveyController extends Controller
                 'answered' => $answered,
                 'completed_at' => $graduate->survey_completed_at?->format('M j, Y'),
                 'updated_at' => $graduate->survey_updated_at?->format('M j, Y'),
-                'can_edit' => ! empty($graduate->survey),
+                'can_edit' => $graduate->surveyAnswers() !== [],
             ],
             'sections' => $answered ? $this->answeredSections($graduate) : [],
             'status' => $request->session()->get('status'),

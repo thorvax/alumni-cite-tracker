@@ -30,6 +30,7 @@ class GraduateUpdatesController extends Controller
         }
 
         $page = $this->filtered($filter)
+            ->with('surveyResponse:id,changes') // only the changes, not all the answers
             ->orderByRaw('coalesce(survey_updated_at, survey_completed_at) desc')
             ->orderByDesc('id')
             ->paginate($perPage)
@@ -55,8 +56,8 @@ class GraduateUpdatesController extends Controller
                     'updated' => $graduate->survey_updated_at?->format('M j, Y'),
                     'reminded' => $graduate->invitation?->last_update_reminder_at?->format('M j, Y'),
                     'status' => $last !== null && $last->greaterThan($cutoff) ? 'up_to_date' : 'needs_update',
-                    // null = never updated (or updated before changes were recorded); [] = no changes.
-                    'changes' => $graduate->survey_updated_at !== null ? $graduate->survey_changes : null,
+                    // Saved on the latest response. null = never updated (or updated before changes were recorded); [] = no changes.
+                    'changes' => $graduate->survey_updated_at !== null ? $graduate->surveyResponse?->changes : null,
                 ];
             }),
             'filters' => ['status' => $filter ?? '', 'per_page' => $perPage],
@@ -81,8 +82,10 @@ class GraduateUpdatesController extends Controller
         return match ($filter) {
             'up_to_date' => UpdateReminderService::upToDate($query),
             'needs_update' => UpdateReminderService::needsUpdate($query),
-            'changed' => $query->whereNotNull('survey_updated_at')->whereJsonLength('survey_changes', '>', 0),
-            'no_changes' => $query->whereNotNull('survey_updated_at')->whereJsonLength('survey_changes', 0),
+            'changed' => $query->whereNotNull('survey_updated_at')
+                ->whereHas('surveyResponse', fn (Builder $q) => $q->whereJsonLength('changes', '>', 0)),
+            'no_changes' => $query->whereNotNull('survey_updated_at')
+                ->whereHas('surveyResponse', fn (Builder $q) => $q->whereJsonLength('changes', 0)),
             'never_updated' => $query->whereNull('survey_updated_at'),
             default => $query,
         };

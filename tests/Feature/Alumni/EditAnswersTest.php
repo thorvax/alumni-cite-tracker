@@ -8,10 +8,9 @@ beforeEach(function () {
     $answers['general-information']['privacy'] = true;
     $answers['referral-submit'] = ['classmates' => null, 'certify' => true];
 
-    $this->graduate = Graduate::factory()->create([
+    $this->graduate = Graduate::factory()->withAnswers($answers)->create([
         'student_id' => '20244012',
         'last_name' => 'Dela Cruz',
-        'survey' => $answers,
         'employment_status' => 'Further Studies',
         'survey_completed_at' => now()->subYear(),
     ]);
@@ -46,7 +45,7 @@ it('shows every answered question on My Survey, read only', function () {
 });
 
 it('shows no answers before the survey is answered', function () {
-    $this->graduate->update(['survey' => null, 'survey_completed_at' => null]);
+    $this->graduate->update(['survey_response_id' => null, 'survey_completed_at' => null]);
 
     $this->actingAs($this->graduate, 'graduate')
         ->get('/alumni/my-survey')
@@ -97,7 +96,7 @@ it('updates the same record and keeps the first answer date', function () {
 });
 
 it('sends someone without saved answers to the survey', function () {
-    $this->graduate->update(['survey' => null, 'survey_completed_at' => null]);
+    $this->graduate->update(['survey_response_id' => null, 'survey_completed_at' => null]);
 
     $this->actingAs($this->graduate, 'graduate')
         ->post('/alumni/my-survey/edit')

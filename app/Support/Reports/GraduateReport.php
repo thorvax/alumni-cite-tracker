@@ -12,7 +12,8 @@ use Illuminate\Support\Collection;
  *
  * Every chart uses the same Course / Year filters. Counting is done with
  * database queries (GROUP BY), reading single answers straight out of the
- * graduates.survey JSON, so the table is never loaded into PHP.
+ * JSON answers of each graduate's latest survey response (survey_responses.data),
+ * so the tables are never loaded into PHP.
  *
  * Shapes returned (so the page can draw any of them):
  *   item      = ['label' => string, 'count' => int, 'percent' => int]
@@ -59,7 +60,10 @@ class GraduateReport
      */
     private function respondents(): Builder
     {
-        return $this->graduates()->whereNotNull('survey_completed_at')->whereNotNull('survey');
+        // The answers come from each graduate's latest survey response.
+        return $this->graduates()
+            ->whereNotNull('survey_completed_at')
+            ->join('survey_responses', 'survey_responses.id', '=', 'graduates.survey_response_id');
     }
 
     /**
@@ -484,10 +488,10 @@ class GraduateReport
         return ['total' => $breakdown['total'], 'items' => $items];
     }
 
-    /** "survey->first-current-job->first_related": Laravel turns this into a JSON lookup for MySQL and SQLite. */
+    /** "survey_responses.data->first-current-job->first_related": Laravel turns this into a JSON lookup for MySQL and SQLite. */
     private static function answer(string $step, string $key): string
     {
-        return "survey->{$step}->{$key}";
+        return "survey_responses.data->{$step}->{$key}";
     }
 
     /** MySQL returns the text "null" for a JSON null; treat it (and blanks) as no answer. */
