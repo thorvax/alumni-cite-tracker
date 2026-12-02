@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Graduate;
-use App\Models\SurveyResponse;
+use App\Support\DemoData;
 use Illuminate\Console\Command;
 
 /**
@@ -36,12 +36,7 @@ class DeleteDemoGraduates extends Command
             return self::SUCCESS;
         }
 
-        // Their survey answers too (survey_responses would otherwise stay behind
-        // without a graduate). Profiles and invitations are deleted with them.
-        SurveyResponse::query()->whereIn('graduate_id', (clone $demo)->select('id'))->delete();
-        $demo->delete();
-
-        $this->info("Deleted {$count} demo graduate(s).");
+        $this->info('Deleted '.DemoData::delete().' demo graduate(s).');
 
         return self::SUCCESS;
     }

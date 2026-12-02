@@ -100,16 +100,16 @@ it('counts job related to the course from the first and the current job', functi
 });
 
 it('counts time to land the first job in survey order with Other grouped', function () {
-    respondent('Employed', BSIT, 2023, ['first_time_to_land' => '1 to 6 months']);
-    respondent('Employed', BSIT, 2023, ['first_time_to_land' => '1 to 6 months']);
-    respondent('Employed', BSIT, 2023, ['first_time_to_land' => 'Less than a month']);
+    respondent('Employed', BSIT, 2023, ['first_time_to_land' => '4 to 6 months']);
+    respondent('Employed', BSIT, 2023, ['first_time_to_land' => '4 to 6 months']);
+    respondent('Employed', BSIT, 2023, ['first_time_to_land' => 'Within 3 months']);
     respondent('Employed', BSIT, 2023, ['first_time_to_land' => 'other', 'first_time_to_land_other' => 'A week']);
 
     $time = (new GraduateReport)->timeToLand();
 
     expect($time['total'])->toBe(4)
-        ->and($time['items'][0])->toBe(['label' => 'Less than a month', 'count' => 1, 'percent' => 25])
-        ->and($time['items'][1])->toBe(['label' => '1 to 6 months', 'count' => 2, 'percent' => 50])
+        ->and($time['items'][0])->toBe(['label' => 'Within 3 months', 'count' => 1, 'percent' => 25])
+        ->and($time['items'][1])->toBe(['label' => '4 to 6 months', 'count' => 2, 'percent' => 50])
         ->and(collect($time['items'])->last())->toBe(['label' => 'Other', 'count' => 1, 'percent' => 25]);
 });
 
@@ -149,9 +149,9 @@ it('shows the response rate per course and year from the upload columns', functi
 });
 
 it('applies the course and year filters to every chart', function () {
-    respondent('Employed', BSIT, 2023, ['first_related' => 'yes', 'first_time_to_land' => '1 to 6 months']);
+    respondent('Employed', BSIT, 2023, ['first_related' => 'yes', 'first_time_to_land' => '4 to 6 months']);
     respondent('Unemployed', BSIT, 2022);
-    respondent('Employed', ACT, 2023, ['first_related' => 'no', 'first_time_to_land' => 'Less than a month']);
+    respondent('Employed', ACT, 2023, ['first_related' => 'no', 'first_time_to_land' => 'Within 3 months']);
 
     $this->actingAs($this->admin)
         ->get('/reports?course=BSIT&year=2023')
@@ -226,7 +226,7 @@ it('returns empty results for items 6 to 13 when nobody answered', function () {
         ->and($report->curriculum()['suggestions'])->toBe(['total' => 0, 'latest' => []])
         ->and($report->notEmployedReasons())->toBe(['total' => 0, 'items' => []])
         ->and($report->helpNeeded())->toBe(['total' => 0, 'latest' => []])
-        ->and($report->courseReasons())->toBe(['total' => 0, 'items' => []]);
+        ->and($report->courseReasons())->toBe(['ug' => ['total' => 0, 'items' => []], 'grad' => ['total' => 0, 'items' => []]]);
 });
 
 it('counts sector and local vs abroad with labels', function () {
@@ -284,12 +284,19 @@ it('ranks tick-all-that-apply answers against the people who answered', function
     ])->and($report->notEmployedReasons()['items'][0])->toBe(['label' => 'No job opportunity', 'count' => 2, 'percent' => 100]);
 });
 
-it('ranks why they chose the course', function () {
-    answered('Employed', ['educational-background' => ['reasons_ug' => ['passion', 'affordable']]]);
+it('ranks why they chose the course, with UG and GRAD kept apart', function () {
+    answered('Employed', ['educational-background' => ['reasons_ug' => ['passion', 'affordable'], 'reasons_grad' => ['career_advancement']]]);
     answered('Employed', ['educational-background' => ['reasons_ug' => ['passion']]]);
 
-    expect((new GraduateReport)->courseReasons()['items'][0])
-        ->toBe(['label' => 'Strong passion for the profession', 'count' => 2, 'percent' => 100]);
+    $reasons = (new GraduateReport)->courseReasons();
+
+    expect($reasons['ug']['items'][0])
+        ->toBe(['label' => 'Strong passion for the profession', 'count' => 2, 'percent' => 100])
+        // GRAD percent is of the one person who answered GRAD, not of everyone.
+        ->and($reasons['grad'])->toBe([
+            'total' => 1,
+            'items' => [['label' => 'Prospect of career advancement', 'count' => 1, 'percent' => 100]],
+        ]);
 });
 
 it('counts curriculum relevance and lists the latest written answers without names', function () {
@@ -331,4 +338,50 @@ it('exports items 6 to 13 as counts but leaves written answers out', function ()
     expect($csv)->toContain('Information Technology skills",1,100%')
         ->and($csv)->toContain('"Curriculum relevant to first job",All,No,1,100%')
         ->and($csv)->not->toContain('My name is Juan');
+});
+
+/** An employed respondent whose only typed "Other" answer is how they found their job. */
+function foundVia(?string $text): Graduate
+{
+    return answered('Employed', [
+        'employment-data' => ['employment_sector' => 'private', 'employment_sector_other' => null],
+        'first-current-job' => [
+            'first_how_found' => $text === null ? 'Recommended by someone' : 'other',
+            'first_how_found_other' => $text,
+            'competencies_other' => null,
+        ],
+    ]);
+}
+
+it('groups typed Other answers ignoring capitals and spaces, most common first', function () {
+    foundVia('Facebook job post');
+    foundVia('facebook  job post ');
+    foundVia('FACEBOOK JOB POST');
+    foundVia('JobStreet');
+    foundVia(null);
+
+    $other = (new GraduateReport)->otherAnswers()['howFound'];
+
+    expect($other['people'])->toBe(4)
+        ->and($other['groups'])->toBe([
+            ['text' => 'Facebook job post', 'count' => 3],
+            ['text' => 'JobStreet', 'count' => 1],
+        ]);
+});
+
+it('shows typed Other answers on the Reports page but never in the CSV', function () {
+    foundVia('My cousin Juan Dela Cruz hired me');
+
+    $this->actingAs($this->admin)
+        ->get('/reports')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('otherAnswers.howFound.people', 1)
+            ->where('otherAnswers.howFound.groups.0.text', 'My cousin Juan Dela Cruz hired me')
+            ->has('otherAnswers.sector')
+            ->has('otherAnswers.competencies')
+            ->has('otherAnswers.notEmployed'));
+
+    $csv = $this->actingAs($this->admin)->get('/reports/export')->streamedContent();
+
+    expect($csv)->not->toContain('Juan Dela Cruz');
 });

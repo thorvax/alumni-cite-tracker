@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AppSetting;
 use App\Services\UpdateReminderService;
+use App\Support\DemoData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -27,6 +28,8 @@ class SettingsController extends Controller
             'system' => collect(self::FLAGS)
                 ->mapWithKeys(fn (string $flag) => [$flag => AppSetting::flag($flag)])
                 ->all(),
+            'demo' => ['count' => DemoData::count(), 'size' => DemoData::SIZE],
+            'status' => $request->session()->get('status'),
         ]);
     }
 
