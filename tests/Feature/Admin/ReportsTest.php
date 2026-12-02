@@ -286,7 +286,7 @@ it('ranks tick-all-that-apply answers against the people who answered', function
 
 it('ranks why they chose the course, with UG and GRAD kept apart', function () {
     answered('Employed', ['educational-background' => ['reasons_ug' => ['passion', 'affordable'], 'reasons_grad' => ['career_advancement']]]);
-    answered('Employed', ['educational-background' => ['reasons_ug' => ['passion']]]);
+    answered('Employed', ['educational-background' => ['reasons_ug' => ['passion'], 'reasons_grad' => []]]);
 
     $reasons = (new GraduateReport)->courseReasons();
 
