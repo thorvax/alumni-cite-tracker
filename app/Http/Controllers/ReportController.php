@@ -4,10 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Course;
 use App\Models\Graduate;
+use App\Support\DemoData;
 use App\Support\Reports\GraduateReport;
+use App\Support\Reports\TracerSummary;
+use App\Support\Reports\TracerSummaryExcel;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -44,7 +48,33 @@ class ReportController extends Controller
             'helpNeeded' => $report->helpNeeded(),
             'courseReasons' => $report->courseReasons(),
             'funnel' => $report->responseFunnel(),
+            'otherAnswers' => $report->otherAnswers(),
+            'demoCount' => DemoData::count(),
+            'tracer' => [
+                'surveyYear' => TracerSummary::surveyYear(),
+                'rows' => (new TracerSummary($course, $year))->rows(),
+            ],
         ]);
+    }
+
+    /**
+     * The tracer summary as an Excel file in the instructor's layout
+     * (same Course / Year filters as the page).
+     */
+    public function tracerExport(Request $request): BinaryFileResponse
+    {
+        [$course, $year] = $this->filters($request);
+
+        $path = tempnam(sys_get_temp_dir(), 'cite-tracer-').'.xlsx';
+        (new TracerSummaryExcel)->write($path, (new TracerSummary($course, $year))->rows(), TracerSummary::surveyYear());
+
+        $name = 'CITE_Tracer_Studies'
+            .($course !== null ? '-'.$course->code : '')
+            .($year !== null ? '-'.$year : '')
+            .'-'.now()->format('Y-m-d')
+            .'.xlsx';
+
+        return response()->download($path, $name)->deleteFileAfterSend();
     }
 
     /**
@@ -90,7 +120,9 @@ class ReportController extends Controller
         $add('Competencies used on the job (can pick more than one)', 'All', $report->competencies()['items']);
         $add('Curriculum relevant to first job', 'All', $report->curriculum()['relevant']['items']);
         $add('Reasons for not being employed (can pick more than one)', 'All', $report->notEmployedReasons()['items']);
-        $add('Why they chose the course (can pick more than one)', 'All', $report->courseReasons()['items']);
+        $reasons = $report->courseReasons();
+        $add('Why they chose the course (can pick more than one)', 'Undergraduate (UG)', $reasons['ug']['items']);
+        $add('Why they chose the course (can pick more than one)', 'Graduate studies (GRAD)', $reasons['grad']['items']);
         // Written answers (suggestions, help needed) are left out on purpose:
         // people may have typed personal details in them.
 

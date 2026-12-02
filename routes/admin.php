@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DemoDataController;
 use App\Http\Controllers\GraduateController;
 use App\Http\Controllers\GraduateHistoryController;
 use App\Http\Controllers\GraduateImportController;
@@ -64,10 +65,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('search', SearchController::class)->name('search');
     Route::get('reports', [ReportController::class, 'index'])->name('reports');
     Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
+    Route::get('reports/tracer-export', [ReportController::class, 'tracerExport'])->name('reports.tracer-export');
 
     Route::get('settings/system', [SettingsController::class, 'show'])->name('admin.settings');
     Route::patch('settings/system/account', [SettingsController::class, 'updateAccount'])->name('admin.settings.account');
     Route::patch('settings/system', [SettingsController::class, 'updateSystem'])->name('admin.settings.system');
     Route::patch('settings/system/update-reminders', [SettingsController::class, 'updateReminders'])->name('admin.settings.update-reminders');
     Route::post('settings/system/update-reminders/send', [SettingsController::class, 'sendUpdateReminders'])->name('admin.settings.update-reminders.send');
+    Route::post('settings/system/demo-data', [DemoDataController::class, 'store'])->name('admin.settings.demo-data.store');
+    Route::delete('settings/system/demo-data', [DemoDataController::class, 'destroy'])->name('admin.settings.demo-data.destroy');
 });

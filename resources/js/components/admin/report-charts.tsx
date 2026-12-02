@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { PropsWithChildren } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -21,6 +22,22 @@ const SERIES: Record<string, string> = {
     No: 'unemployed',
     Local: 'employed',
     Abroad: 'further',
+    Government: 'employed',
+    Private: 'further',
+    'Entrepreneurial / Freelance': 'self',
+    Other: 'other',
+    Aligned: 'employed',
+    'Not aligned': 'unemployed',
+    'Undergraduate (UG)': 'employed',
+    'Graduate studies (GRAD)': 'further',
+    Traced: 'employed',
+    'Not yet traced': 'other',
+    // Employed within the period (tracer summary): each its own color + pattern.
+    '3 months': 'employed',
+    '6 months': 'further',
+    '9 months': 'self',
+    '12 months': 'other',
+    'Beyond 12 months': 'unemployed',
 };
 
 const seriesOf = (label: string) => SERIES[label] ?? 'default';
@@ -220,9 +237,212 @@ export function BarList({ items }: { items: Item[] }) {
     );
 }
 
-/** Columns per year: height = employment rate, with the numbers written on top. */
-export function YearColumns({
+/** What people typed in an "Other: ____" box, grouped (GraduateReport::otherText). */
+export type OtherAnswers = {
+    people: number;
+    groups: { text: string; count: number }[];
+};
+
+const OTHER_PAGE_SIZE = 10;
+
+/**
+ * Fold-out under a chart: "See Other answers (7)". Lists the typed answers,
+ * most common first, 10 per page. Text only, never names.
+ */
+export function OtherAnswersList({ answers }: { answers: OtherAnswers }) {
+    const [page, setPage] = useState(1);
+
+    if (answers.people === 0) {
+        return null;
+    }
+
+    const pages = Math.ceil(answers.groups.length / OTHER_PAGE_SIZE);
+    const current = Math.min(page, pages);
+    const shown = answers.groups.slice(
+        (current - 1) * OTHER_PAGE_SIZE,
+        current * OTHER_PAGE_SIZE,
+    );
+
+    return (
+        <details className="ad-other">
+            <summary>
+                See &ldquo;Other&rdquo; answers ({answers.people}
+                {answers.groups.length !== answers.people &&
+                    `, ${answers.groups.length} different`}
+                )
+            </summary>
+
+            <ul className="ad-textlist">
+                {shown.map((group) => (
+                    <li key={group.text} className="ad-other-item">
+                        <span>{group.text}</span>
+                        <span className="ad-faint">{group.count}</span>
+                    </li>
+                ))}
+            </ul>
+
+            {pages > 1 && (
+                <div className="ad-other-pages">
+                    <button
+                        type="button"
+                        className="ad-btn ad-btn-sm"
+                        onClick={() => setPage(current - 1)}
+                        disabled={current === 1}
+                    >
+                        Previous
+                    </button>
+                    <span className="ad-faint">
+                        Page {current} of {pages}
+                    </span>
+                    <button
+                        type="button"
+                        className="ad-btn ad-btn-sm"
+                        onClick={() => setPage(current + 1)}
+                        disabled={current === pages}
+                    >
+                        Next
+                    </button>
+                </div>
+            )}
+        </details>
+    );
+}
+
+/**
+ * Two groups side by side for the same list of answers (e.g. UG and GRAD
+ * reasons): two bars per answer, each with its own count and percent of its
+ * OWN group, so the groups are compared without being added together.
+ * Answers are ordered by the first group, then answers only the second has.
+ */
+export function PairedBars({
+    first,
+    second,
+}: {
+    first: { label: string; data: Breakdown };
+    second: { label: string; data: Breakdown };
+}) {
+    const labels = [
+        ...first.data.items.map((i) => i.label),
+        ...second.data.items
+            .map((i) => i.label)
+            .filter(
+                (label) => !first.data.items.some((i) => i.label === label),
+            ),
+    ];
+
+    const find = (data: Breakdown, label: string): Item =>
+        data.items.find((i) => i.label === label) ?? {
+            label,
+            count: 0,
+            percent: 0,
+        };
+
+    const groups = [first, second];
+
+    return (
+        <>
+            <ul className="ad-barlist ad-paired">
+                {labels.map((label) => (
+                    <li key={label}>
+                        <div className="ad-barlist-head">
+                            <span>{label}</span>
+                        </div>
+                        {groups.map((group) => {
+                            const item = find(group.data, label);
+
+                            return (
+                                <div
+                                    key={group.label}
+                                    className="ad-paired-row"
+                                    title={`${group.label}: ${countText(item)}`}
+                                >
+                                    <span className="ad-bar" aria-hidden>
+                                        <span
+                                            className={`ad-paired-fill ad-s-${seriesOf(group.label)}`}
+                                            style={{
+                                                width: `${item.percent}%`,
+                                            }}
+                                        />
+                                    </span>
+                                    <span className="ad-faint">
+                                        {group.data.total > 0
+                                            ? countText(item)
+                                            : '—'}
+                                    </span>
+                                </div>
+                            );
+                        })}
+                    </li>
+                ))}
+            </ul>
+            <ul className="ad-chart-legend ad-paired-legend">
+                {groups.map((group) => (
+                    <li key={group.label}>
+                        <Swatch label={group.label} />
+                        <span>{group.label}</span>
+                        <span className="ad-faint">
+                            {group.data.total} respondent(s)
+                        </span>
+                    </li>
+                ))}
+            </ul>
+        </>
+    );
+}
+
+/**
+ * Histogram: one column per range, in order (e.g. months to the first job,
+ * earning brackets). Height = count compared with the tallest column; the
+ * count and percent are written on top. `short` gives a short label under
+ * the column (the full label is in the tooltip).
+ */
+export function Histogram({
+    items,
+    short,
+}: {
+    items: Item[];
+    short?: Record<string, string>;
+}) {
+    const max = Math.max(1, ...items.map((item) => item.count));
+
+    return (
+        <div className="ad-columns-scroll">
+            <ol className="ad-columns ad-histogram">
+                {items.map((item) => (
+                    <li
+                        key={item.label}
+                        title={`${item.label}: ${countText(item)}`}
+                        aria-label={`${item.label}: ${countText(item)}`}
+                    >
+                        <span className="ad-col-value">{item.count}</span>
+                        <span className="ad-faint ad-col-count">
+                            {item.percent}%
+                        </span>
+                        <span className="ad-col-track" aria-hidden>
+                            <span
+                                className="ad-s-employed"
+                                style={{
+                                    height: `${(item.count / max) * 100}%`,
+                                }}
+                            />
+                        </span>
+                        <span className="ad-col-year">
+                            {short?.[item.label] ?? item.label}
+                        </span>
+                    </li>
+                ))}
+            </ol>
+        </div>
+    );
+}
+
+/**
+ * Line graph of a percentage over the years (0-100% scale), one point per
+ * year with its percent written above it. Hover a point for the counts.
+ */
+export function TrendLine({
     points,
+    noun = 'employed',
 }: {
     points: {
         year: number;
@@ -230,29 +450,89 @@ export function YearColumns({
         employed: number;
         percent: number;
     }[];
+    /** Word in the tooltip: "2023: 80% employed (8 of 10)". */
+    noun?: string;
 }) {
+    const width = Math.max(480, points.length * 64);
+    const height = 200;
+    const pad = { top: 26, right: 28, bottom: 30, left: 56 };
+    const plotW = width - pad.left - pad.right;
+    const plotH = height - pad.top - pad.bottom;
+
+    const x = (i: number) =>
+        pad.left +
+        (points.length === 1 ? plotW / 2 : (i / (points.length - 1)) * plotW);
+    const y = (percent: number) => pad.top + plotH - (percent / 100) * plotH;
+
     return (
         <div className="ad-columns-scroll">
-            <ol className="ad-columns">
-                {points.map((point) => (
-                    <li
-                        key={point.year}
-                        aria-label={`${point.year}: ${point.percent}% employed (${point.employed} of ${point.total})`}
-                    >
-                        <span className="ad-col-value">{point.percent}%</span>
-                        <span className="ad-faint ad-col-count">
-                            {point.employed}/{point.total}
-                        </span>
-                        <span className="ad-col-track" aria-hidden>
-                            <span
-                                className="ad-s-employed"
-                                style={{ height: `${point.percent}%` }}
-                            />
-                        </span>
-                        <span className="ad-col-year">{point.year}</span>
-                    </li>
+            <svg
+                className="ad-trend"
+                viewBox={`0 0 ${width} ${height}`}
+                style={{ minWidth: points.length * 56 }}
+                role="img"
+                aria-label={points
+                    .map((p) => `${p.year}: ${p.percent}%`)
+                    .join(', ')}
+            >
+                {[0, 50, 100].map((tick) => (
+                    <g key={tick}>
+                        <line
+                            className="ad-trend-grid"
+                            x1={pad.left}
+                            x2={width - pad.right}
+                            y1={y(tick)}
+                            y2={y(tick)}
+                        />
+                        <text
+                            className="ad-trend-axis"
+                            x={pad.left - 8}
+                            y={y(tick) + 4}
+                            textAnchor="end"
+                        >
+                            {tick}%
+                        </text>
+                    </g>
                 ))}
-            </ol>
+
+                <polyline
+                    className="ad-trend-line"
+                    points={points
+                        .map((p, i) => `${x(i)},${y(p.percent)}`)
+                        .join(' ')}
+                />
+
+                {points.map((p, i) => (
+                    <g key={p.year}>
+                        <circle
+                            className="ad-trend-dot"
+                            cx={x(i)}
+                            cy={y(p.percent)}
+                            r="5"
+                        >
+                            <title>
+                                {`${p.year}: ${p.percent}% ${noun} (${p.employed} of ${p.total})`}
+                            </title>
+                        </circle>
+                        <text
+                            className="ad-trend-value"
+                            x={x(i)}
+                            y={y(p.percent) - 11}
+                            textAnchor="middle"
+                        >
+                            {p.percent}%
+                        </text>
+                        <text
+                            className="ad-trend-axis"
+                            x={x(i)}
+                            y={height - 8}
+                            textAnchor="middle"
+                        >
+                            {p.year}
+                        </text>
+                    </g>
+                ))}
+            </svg>
         </div>
     );
 }

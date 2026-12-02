@@ -23,14 +23,17 @@ use Illuminate\Support\Collection;
  */
 class GraduateReport
 {
-    /** Order of the "time to land the first job" choices (survey-options.ts `timeToLand`). */
+    /**
+     * Order of the "time to land the first job" choices (survey-options.ts `timeToLand`).
+     * They match the "employed within 3 / 6 / 9 / 12 / beyond 12 months" columns
+     * of the tracer summary (TracerSummary).
+     */
     public const TIME_TO_LAND = [
-        'Less than a month',
-        '1 to 6 months',
-        '7 to 11 months',
-        '1 year to less than 2 years',
-        '2 years to less than 3 years',
-        '3 years to less than 4 years',
+        'Within 3 months',
+        '4 to 6 months',
+        '7 to 9 months',
+        '10 to 12 months',
+        'More than 12 months',
     ];
 
     /**
@@ -276,13 +279,20 @@ class GraduateReport
     }
 
     /**
-     * 13. Why they chose the course (undergraduate reasons; can pick more than one).
+     * 13. Reasons for taking the course: UG (undergraduate course) and GRAD
+     * (graduate studies) are kept apart, never added together. They are
+     * different decisions by different groups of people (only those who went
+     * on to graduate studies tick GRAD). Each percent is of its own group.
+     * People can pick more than one reason.
      *
-     * @return array{total: int, items: list<array{label: string, count: int, percent: int}>}
+     * @return array{ug: array{total: int, items: list<array{label: string, count: int, percent: int}>}, grad: array{total: int, items: list<array{label: string, count: int, percent: int}>}}
      */
     public function courseReasons(): array
     {
-        return $this->multiChoice('educational-background', 'reasons_ug', SurveyLabels::COURSE_REASONS);
+        return [
+            'ug' => $this->multiChoice('educational-background', 'reasons_ug', SurveyLabels::COURSE_REASONS),
+            'grad' => $this->multiChoice('educational-background', 'reasons_grad', SurveyLabels::COURSE_REASONS),
+        ];
     }
 
     /**
@@ -472,6 +482,58 @@ class GraduateReport
                 ->map(fn ($text) => trim((string) $text))
                 ->all()),
         ];
+    }
+
+    /**
+     * What respondents typed in the "Other: ____" box of the four charts that
+     * have an Other choice. Text only (no names or other details).
+     *
+     * @return array{sector: array{people: int, groups: list<array{text: string, count: int}>}, howFound: array{people: int, groups: list<array{text: string, count: int}>}, competencies: array{people: int, groups: list<array{text: string, count: int}>}, notEmployed: array{people: int, groups: list<array{text: string, count: int}>}}
+     */
+    public function otherAnswers(): array
+    {
+        return [
+            'sector' => $this->otherText('employment-data', 'employment_sector_other'),
+            'howFound' => $this->otherText('first-current-job', 'first_how_found_other'),
+            'competencies' => $this->otherText('first-current-job', 'competencies_other'),
+            'notEmployed' => $this->otherText('employment-data', 'not_employed_other'),
+        ];
+    }
+
+    /**
+     * Typed answers grouped so "Call center", "call  center " and "CALL CENTER"
+     * count as one (shown as the most common spelling), most common first.
+     *
+     * @return array{people: int, groups: list<array{text: string, count: int}>}
+     */
+    private function otherText(string $step, string $key): array
+    {
+        $path = self::answer($step, $key);
+
+        $texts = $this->respondents()
+            ->whereNotNull($path)
+            ->where($path, '<>', '')
+            ->where($path, '<>', 'null') // MySQL reads a JSON null as the text "null"
+            ->select([$path.' as text'])
+            ->toBase()
+            ->pluck('text')
+            ->map(fn ($text) => trim((string) preg_replace('/\s+/', ' ', (string) $text)))
+            ->filter(fn (string $text) => $text !== '');
+
+        $groups = array_values($texts
+            ->groupBy(fn (string $text) => mb_strtolower($text))
+            ->map(fn (Collection $same) => [
+                // Most common spelling; on a tie, the one with capitals ("NGO", not "ngo").
+                'text' => (string) $same->countBy()
+                    ->sortByDesc(fn (int $count, string $text) => $count * 2 + ($text !== mb_strtolower($text) ? 1 : 0))
+                    ->keys()
+                    ->first(),
+                'count' => $same->count(),
+            ])
+            ->sort(fn (array $a, array $b) => [$b['count'], $a['text']] <=> [$a['count'], $b['text']])
+            ->all());
+
+        return ['people' => $texts->count(), 'groups' => $groups];
     }
 
     /**

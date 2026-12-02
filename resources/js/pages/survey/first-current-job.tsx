@@ -29,7 +29,6 @@ type Data = {
     first_reasons: string[];
     first_reason_other: string;
     first_time_to_land: string;
-    first_time_to_land_other: string;
     first_level: string;
     first_level_other: string;
     first_sector: string;
@@ -57,7 +56,6 @@ const defaults: Data = {
     first_reasons: [],
     first_reason_other: '',
     first_time_to_land: '',
-    first_time_to_land_other: '',
     first_level: '',
     first_level_other: '',
     first_sector: '',
@@ -233,25 +231,18 @@ export default function FirstCurrentJob({
                                 label="3. How long did it take you to land your first job?"
                                 required
                                 strong
-                                error={
-                                    errors.first_time_to_land ??
-                                    errors.first_time_to_land_other
-                                }
+                                error={errors.first_time_to_land}
                             >
                                 <RadioGroup
                                     stack
                                     name="first_time_to_land"
-                                    options={withOther(timeToLand)}
+                                    options={timeToLand.map((value) => ({
+                                        value,
+                                        label: value,
+                                    }))}
                                     value={data.first_time_to_land}
                                     onChange={(value) =>
                                         setData('first_time_to_land', value)
-                                    }
-                                    otherText={data.first_time_to_land_other}
-                                    onOtherText={(value) =>
-                                        setData(
-                                            'first_time_to_land_other',
-                                            value,
-                                        )
                                     }
                                 />
                             </Question>
