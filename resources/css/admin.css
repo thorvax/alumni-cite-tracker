@@ -47,6 +47,7 @@
     --ad-c-unemployed: #b32424;
     --ad-c-further: #2f8f8f;
     --ad-c-self: #8a6d1f;
+    --ad-c-other: #77808c;
     /* Stripes/dots drawn over chart colors so series differ by more than color. */
     --ad-pattern: rgba(255, 255, 255, 0.45);
     --ad-toggle-pill: #eef2f6;
@@ -102,6 +103,7 @@
     --ad-c-unemployed: #e05252;
     --ad-c-further: #64afaf;
     --ad-c-self: #d4b45a;
+    --ad-c-other: #8f969e;
     --ad-pattern: rgba(0, 0, 0, 0.45);
     --ad-toggle-pill: #eef2f6;
     --ad-toggle-border: #cbd5e1;
@@ -1213,6 +1215,15 @@
         ),
         var(--ad-c-further);
 }
+.ad-s-other {
+    background:
+        repeating-linear-gradient(
+            135deg,
+            var(--ad-pattern) 0 2px,
+            transparent 2px 6px
+        ),
+        var(--ad-c-other);
+}
 .ad-swatch {
     display: inline-block;
     width: 14px;
@@ -1397,6 +1408,8 @@
         --ad-c-unemployed: #b32424;
         --ad-c-further: #2f8f8f;
         --ad-c-self: #8a6d1f;
+        --ad-c-other: #77808c;
+        --ad-c-other: #77808c;
         --ad-pattern: rgba(255, 255, 255, 0.45);
 
         display: block;
@@ -1824,5 +1837,254 @@
     }
     .ad-ann-table .ad-tr {
         padding-bottom: 8px;
+    }
+}
+
+/* ---------- tracer study summary (Reports) ---------- */
+.ad-tracer-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+.ad-tracer-scroll {
+    margin: 16px 0 12px;
+    overflow-x: auto;
+    border: 1px solid var(--ad-row-border);
+    border-radius: 8px;
+}
+.ad-tracer {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+}
+.ad-tracer th,
+.ad-tracer td {
+    padding: 8px 10px;
+    border: 1px solid var(--ad-row-border);
+    text-align: center;
+    white-space: nowrap;
+}
+.ad-tracer thead th {
+    background: var(--ad-active-bg);
+    color: var(--ad-active-fg);
+    font-size: 11.5px;
+    font-weight: 600;
+}
+.ad-tracer thead th[title] {
+    cursor: help;
+}
+.ad-tracer .ad-tracer-group {
+    font-weight: 700;
+}
+.ad-tracer tbody td {
+    background: var(--ad-row-bg);
+}
+.ad-tracer .ad-tracer-program {
+    min-width: 220px;
+    white-space: normal;
+    text-align: left;
+}
+@media print {
+    .ad-tracer-scroll {
+        overflow: visible;
+    }
+    .ad-tracer {
+        font-size: 9px;
+    }
+    .ad-tracer th,
+    .ad-tracer td {
+        padding: 3px 4px;
+        white-space: normal;
+    }
+    .ad-tracer-head .ad-btn {
+        display: none;
+    }
+}
+
+/* ---------- reports: histogram + line graph ---------- */
+.ad-histogram {
+    gap: 2px;
+}
+.ad-histogram .ad-col-track {
+    max-width: none;
+    border-radius: 4px 4px 0 0;
+}
+.ad-histogram .ad-col-year {
+    font-size: 11px;
+    text-align: center;
+}
+.ad-trend {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+.ad-trend-grid {
+    stroke: var(--ad-row-border);
+    stroke-width: 1;
+}
+.ad-trend-axis {
+    fill: var(--ad-muted);
+    font-size: 11px;
+}
+.ad-trend-value {
+    fill: var(--ad-text);
+    font-size: 11.5px;
+    font-weight: 700;
+}
+.ad-trend-line {
+    fill: none;
+    stroke: var(--ad-c-employed);
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+.ad-trend-dot {
+    fill: var(--ad-c-employed);
+    stroke: var(--ad-card-bg);
+    stroke-width: 2;
+}
+/* Two donuts side by side in one card: legend under each donut. */
+.ad-report-split .ad-donut {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+/* ---------- reports: "Choose reports to show" ---------- */
+.ad-picker {
+    margin-bottom: 20px;
+    padding: 0;
+}
+.ad-picker summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 20px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+}
+.ad-picker summary::-webkit-details-marker {
+    display: none;
+}
+.ad-picker summary::after {
+    content: '';
+    width: 14px;
+    height: 14px;
+    margin-left: auto;
+    background: var(--ad-chevron) center / 14px no-repeat;
+    transition: transform 0.15s;
+}
+.ad-picker[open] summary::after {
+    transform: rotate(180deg);
+}
+.ad-picker summary .ad-faint {
+    font-weight: 400;
+}
+.ad-picker-actions {
+    display: flex;
+    gap: 8px;
+    padding: 0 20px;
+}
+.ad-picker-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 18px 24px;
+    padding: 16px 20px 20px;
+}
+.ad-picker-group {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.ad-picker-group legend {
+    margin-bottom: 9px;
+    padding: 0;
+}
+@media print {
+    .ad-picker {
+        display: none;
+    }
+}
+
+/* Reports: warning while demo graduates are in the numbers. */
+.ad-report-demo {
+    margin: -6px 0 16px;
+    padding: 10px 14px;
+    border: 1px dashed var(--ad-card-border);
+    border-radius: 8px;
+    font-size: 13px;
+}
+.ad-report-demo a {
+    color: var(--ad-link);
+    font-weight: 600;
+}
+
+/* Paired bars (UG vs GRAD reasons): two bars per answer. */
+.ad-paired-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 84px;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+}
+.ad-paired-row > span:last-child {
+    text-align: right;
+}
+.ad-paired {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 36px;
+}
+.ad-paired-fill {
+    display: block;
+    height: 100%;
+    border-radius: 9999px;
+}
+@media (max-width: 900px) {
+    .ad-paired {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+.ad-paired-legend {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    margin-top: 16px;
+}
+
+/* Reports: fold-out list of typed "Other" answers under a chart. */
+.ad-other {
+    margin-top: 16px;
+    font-size: 13px;
+}
+.ad-other summary {
+    color: var(--ad-link);
+    font-weight: 600;
+    cursor: pointer;
+}
+.ad-other-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+.ad-other-pages {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+}
+@media print {
+    .ad-other {
+        display: none;
     }
 }

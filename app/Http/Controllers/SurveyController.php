@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Graduate;
 use App\Models\SurveyResponse;
+use App\Support\Reports\GraduateReport;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -443,8 +444,7 @@ class SurveyController extends Controller
             'first_reasons' => ['nullable', 'array'],
             'first_reasons.*' => $jobReasons,
             'first_reason_other' => [$this->requiredWhenListHas($forFirst, $request, 'first_reasons'), ...$text],
-            'first_time_to_land' => [$first, ...$short],
-            'first_time_to_land_other' => [$this->requiredWhenOther($forFirst, $request, 'first_time_to_land'), ...$short],
+            'first_time_to_land' => [$first, 'nullable', Rule::in(GraduateReport::TIME_TO_LAND)],
             'first_level' => [$first, ...$short],
             'first_level_other' => [$this->requiredWhenOther($forFirst, $request, 'first_level'), ...$short],
             'first_sector' => [$first, 'nullable', 'in:government,private,entrepreneurial,other'],

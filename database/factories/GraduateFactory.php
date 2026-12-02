@@ -159,7 +159,11 @@ class GraduateFactory extends Factory
                     'course_availability', 'career_advancement', 'affordable', 'compensation',
                     'abroad', 'no_choice',
                 ], 1, 3),
-                'reasons_grad' => [],
+                // About 1 in 5 went on to graduate studies (mostly for their career).
+                'reasons_grad' => fake()->boolean(20) ? array_values(array_unique($pick([
+                    'career_advancement', 'career_advancement', 'compensation',
+                    'passion', 'prestige', 'immediate_employment',
+                ], 1, 2))) : [],
             ],
             'trainings' => [],
         ];
@@ -175,6 +179,14 @@ class GraduateFactory extends Factory
                 'not_employed_reasons' => $pick(['family_concern', 'health', 'no_experience', 'no_opportunity', 'did_not_look']),
             ],
         };
+
+        // A few typed "Other" reasons (so the report's Other answers list has data).
+        if (($answers['employment-data']['employed'] ?? null) === 'never' && fake()->boolean(25)) {
+            $answers['employment-data']['not_employed_reasons'][] = 'other';
+            $answers['employment-data']['not_employed_other'] = fake()->randomElement([
+                'Preparing for the board exam', 'preparing for the board exam', 'Helping in the family business', 'Waiting for a job offer',
+            ]);
+        }
 
         if (($answers['employment-data']['employed'] ?? null) === 'yes') {
             $answers['first-current-job'] = self::jobAnswers($answers['employment-data']);
@@ -197,10 +209,16 @@ class GraduateFactory extends Factory
      */
     private static function employedAnswers(bool $selfEmployed): array
     {
+        // A few typed "Other" sectors (so the report's Other answers list has data).
+        $otherSector = ! $selfEmployed && fake()->boolean(8)
+            ? fake()->randomElement(['NGO', 'ngo', 'Cooperative', 'Church organization'])
+            : null;
+
         return [
             'employed' => 'yes',
             'employment_status' => $selfEmployed ? 'self_employed' : fake()->randomElement(['regular', 'regular', 'temporary', 'casual', 'contractual']),
-            'employment_sector' => $selfEmployed ? 'entrepreneurial' : fake()->randomElement(['private', 'private', 'government']),
+            'employment_sector' => $selfEmployed ? 'entrepreneurial' : ($otherSector !== null ? 'other' : fake()->randomElement(['private', 'private', 'government'])),
+            'employment_sector_other' => $otherSector,
             'self_employed_skills' => $selfEmployed ? 'Web development' : null,
             'present_occupation' => fake()->randomElement(['Web Developer', 'IT Support', 'Librarian', 'Data Encoder', 'Programmer']),
             'business_line' => fake()->randomElement(['Information Technology', 'Education', 'Financial Intermediation', 'Public Administration and Defense; Compulsory, Social Security', 'Wholesale and Retail Trade, repair of motor vehicles, motorcycles and personal and household goods']),
@@ -218,6 +236,14 @@ class GraduateFactory extends Factory
     {
         $related = fake()->boolean(72) ? 'yes' : 'no';
 
+        // A few typed "Other" answers (so the report's Other answers lists have data).
+        $howFoundOther = fake()->boolean(12)
+            ? fake()->randomElement(['Facebook job post', 'facebook job post', 'JobStreet', 'Referral from my OJT company'])
+            : null;
+        $competencyOther = $related === 'yes' && fake()->boolean(12)
+            ? fake()->randomElement(['Customer service skills', 'Time management', 'Graphic design'])
+            : null;
+
         if ($employment['first_job'] === 'no') {
             return [
                 'current_related' => $related,
@@ -233,23 +259,29 @@ class GraduateFactory extends Factory
             'first_related' => $related,
             'first_reasons' => [fake()->randomElement(['salaries', 'career_challenge', 'special_skills', 'proximity'])],
             'first_time_to_land' => fake()->randomElement([
-                'Less than a month', '1 to 6 months', '1 to 6 months', '1 to 6 months',
-                '7 to 11 months', '1 year to less than 2 years', '2 years to less than 3 years',
+                'Within 3 months', 'Within 3 months', '4 to 6 months', '4 to 6 months',
+                '7 to 9 months', '10 to 12 months', 'More than 12 months',
             ]),
             'first_level' => fake()->randomElement(['Rank or Clerical', 'Professional, Technical or Supervisory']),
             'first_sector' => $employment['employment_sector'],
-            'first_how_found' => fake()->randomElement([
+            'first_sector_other' => $employment['employment_sector_other'] ?? null,
+            'first_how_found' => $howFoundOther !== null ? 'other' : fake()->randomElement([
                 'Response to an advertisement', 'As walk-in applicant', 'Recommended by someone',
                 'Information from friends', 'Job Fair or Public Employment Service Office (PESO)',
             ]),
+            'first_how_found_other' => $howFoundOther,
             'first_earning' => fake()->randomElement([
                 'P5,000 to less than P10,000', 'P10,000 to less than P15,000',
                 'P15,000 to less than P20,000', 'P20,000 to less than P25,000', 'P25,000 and above',
             ]),
             'curriculum_relevant' => fake()->boolean(80) ? 'yes' : 'no',
             'competencies' => $related === 'yes'
-                ? fake()->randomElements(['communication', 'human_relations', 'entrepreneurial', 'it', 'problem_solving', 'critical_thinking'], fake()->numberBetween(1, 3))
+                ? [
+                    ...fake()->randomElements(['communication', 'human_relations', 'entrepreneurial', 'it', 'problem_solving', 'critical_thinking'], fake()->numberBetween(1, 3)),
+                    ...($competencyOther !== null ? ['other'] : []),
+                ]
                 : [],
+            'competencies_other' => $competencyOther,
             'curriculum_suggestions' => $related === 'no'
                 ? fake()->randomElement(['More hands-on projects with real clients.', 'Add cloud and DevOps topics.', 'More internship hours.'])
                 : null,

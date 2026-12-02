@@ -153,13 +153,13 @@ export const jobReasons = [
     { value: 'other', label: 'Other', other: true },
 ];
 
+/** Matches the "employed within" columns of the CHED tracer summary (GraduateReport::TIME_TO_LAND). */
 export const timeToLand = [
-    'Less than a month',
-    '1 to 6 months',
-    '7 to 11 months',
-    '1 year to less than 2 years',
-    '2 years to less than 3 years',
-    '3 years to less than 4 years',
+    'Within 3 months',
+    '4 to 6 months',
+    '7 to 9 months',
+    '10 to 12 months',
+    'More than 12 months',
 ];
 
 export const timeStayed = [
